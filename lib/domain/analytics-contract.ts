@@ -1,5 +1,6 @@
 import type { MaterialStatus } from "@/lib/domain/stock-status"
 import type { ProductBom } from "@/lib/domain/bom"
+import type { AllTimeProduction, ProductionPeriod } from "@/lib/domain/production-history"
 
 // ============================================================================
 // The wire contract for GET /api/analytics/report.
@@ -22,6 +23,8 @@ export interface KpiValue {
   value: number | null
   goodDirection?: "up" | "down"
   hint?: string
+  /** The same quantity in a second unit, shown beneath (e.g. litres under drums). */
+  equivalent?: { value: number; unit: string }
 }
 
 export interface DaySeriesPoint {
@@ -115,6 +118,30 @@ export type AnalyticsResponse = OverviewReport | DepartmentReport
 /** Narrowing helper, so callers don't test the discriminant by hand. */
 export function isDepartmentReport(r: AnalyticsResponse): r is DepartmentReport {
   return r.scope === "department"
+}
+
+/**
+ * GET /api/analytics/production — the manager overview's production history.
+ * Deliberately a separate request from the overview report: the stock alerts
+ * ("Needs attention") keep measuring burn over their own recent window, and
+ * nothing chosen in the year/month filter can move them.
+ */
+export interface ProductionHistoryReport {
+  /** Every packaging record on file, regardless of the year/month selection. */
+  allTime: AllTimeProduction
+  /** Years holding packaging records, newest first — the year picker's options. */
+  years: number[]
+  /** The resolved selection the trend and the shift/group split cover. */
+  period: ProductionPeriod
+  /**
+   * "month" when a whole year is selected (one point per month, gaps as 0);
+   * "day" when one month is selected (recorded days and no-work days).
+   */
+  trendGrain: "month" | "day"
+  trend: DaySeriesPoint[]
+  byShift: ShiftSeriesPoint[]
+  byGroup: GroupSeriesPoint[]
+  last_updated: string
 }
 
 export interface DayDetail {

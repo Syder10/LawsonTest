@@ -647,7 +647,8 @@ do $$
 declare fn text;
 begin
   foreach fn in array array[
-    'public.record_dispatch(date, public.shift_type, text, text, text, jsonb, text, text)',
+    -- 9 parameters since 0018 added p_details (the 8-parameter form was dropped).
+    'public.record_dispatch(date, public.shift_type, text, text, text, jsonb, text, text, text)',
     'public.record_invoice(text, text, date, jsonb, text, numeric, text)',
     'public.can_write_stock()',
     'public.can_read_stock()'

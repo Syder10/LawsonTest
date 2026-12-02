@@ -402,6 +402,8 @@ const BRANCH_HEADER: Record<DispatchBranch, [string, string]> = {
   "Tarkwa": ["TARKWA", "BRANCH"],
   "Techiman": ["TECHIMAN", "BRANCH"],
   "Wa": ["WA", "BRANCH"],
+  // Float is a destination, not a branch (0017): no "BRANCH" under its name.
+  "Float": ["FLOAT", ""],
 }
 
 /**

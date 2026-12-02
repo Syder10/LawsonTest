@@ -3,7 +3,7 @@ import { requireStockRead } from "@/lib/auth/guards"
 import { canSeeHerbs, canWriteStock } from "@/lib/domain/roles"
 import { materialDescriptorForKey, herbDescriptor, parseHerbKey } from "@/lib/domain/stock-materials"
 import { assembleMaterialDetail } from "@/lib/domain/material-detail"
-import { ALL_TIME, ALL_TIME_FROM, isAllTime } from "@/lib/domain/date-window"
+import { ALL_TIME, ALL_TIME_FROM, DEFAULT_PRESET_FROM, isAllTime } from "@/lib/domain/date-window"
 import { MaterialDetailClient } from "./material-detail-client"
 
 // One material's full dated history, reached from the Stock dashboard row and the
@@ -13,7 +13,6 @@ export const dynamic = "force-dynamic"
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const todayIso = () => iso(new Date())
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
 
 export default async function MaterialDetailPage({
   params,
@@ -49,10 +48,11 @@ export default async function MaterialDetailPage({
   const today = todayIso()
   const to = toParam || today
   // Herbs default to all time (their filings are sparse across variants); other
-  // materials keep the 30-day default. The all-time selection travels as an empty
+  // materials open on the month in progress (the 30-day default was retired with
+  // the rolling presets, 2026-11-25). The all-time selection travels as an empty
   // `from`, so map it to the floor date for the query while handing the client the
   // sentinel, so the page never displays a sentinel date (it shows "All time").
-  const fromSelection = fromParam === undefined ? (isHerb ? ALL_TIME : daysAgo(29)) : fromParam
+  const fromSelection = fromParam === undefined ? (isHerb ? ALL_TIME : DEFAULT_PRESET_FROM()) : fromParam
   const queryFrom = isAllTime(fromSelection) ? ALL_TIME_FROM : fromSelection
 
   const detail = await assembleMaterialDetail(auth.ctx.supabase, descriptor, queryFrom, to, today)
@@ -65,7 +65,7 @@ export default async function MaterialDetailPage({
       to={to}
       canWrite={canWriteStock(auth.ctx.profile.role)}
       backHref={isHerb ? "/dashboard/stock/herbs" : "/dashboard/stock"}
-      backLabel={isHerb ? "Herbs" : "Stock levels"}
+      backLabel={isHerb ? "Herbs" : "Stock and Material Level"}
     />
   )
 }

@@ -53,6 +53,15 @@ export const canReadStock = (role: string): boolean =>
  */
 export const canSeeHerbs = (role: string): boolean => role === "manager"
 
+/**
+ * The Daily Distribution Analysis is the STOCK OFFICE's working sheet — the stock
+ * role only (business decision, 2026-11-25). Procurement and the manager read
+ * stock elsewhere; they do not get this page. Screens and the route use this.
+ */
+export const DISTRIBUTION_ROLES: UserRole[] = ["stock"]
+export const canSeeDistribution = (role: string): boolean =>
+  (DISTRIBUTION_ROLES as string[]).includes(role)
+
 /** The one department whose record type writes herb stock. Mirrors 0015's can_read_herbs(). */
 export const HERB_DEPARTMENT = "Concentrate"
 
@@ -128,12 +137,7 @@ const ITEM: Record<NavKey, NavItem> = {
   submit: { key: "submit", href: "/dashboard/forms", label: "Submit" },
   receive: { key: "receive", href: "/dashboard/stock/receipts", label: "Receive" },
   history: { key: "history", href: "/dashboard/history", label: "History" },
-  stock: {
-    key: "stock",
-    href: "/dashboard/stock",
-    label: "Stock",
-    extraPrefixes: ["/dashboard/stock/analysis"],
-  },
+  stock: { key: "stock", href: "/dashboard/stock", label: "Stock" },
   production: { key: "production", href: "/dashboard/production", label: "Production" },
   reports: {
     key: "reports",
@@ -153,8 +157,10 @@ const ITEM: Record<NavKey, NavItem> = {
 const NAV_BY_ROLE: Record<UserRole, NavKey[]> = {
   supervisor: ["home", "submit", "history", "profile"],
   manager: ["home", "production", "stock", "reports", "profile"],
-  procurement: ["home", "stock", "history", "profile"],
-  stock: ["home", "receive", "stock", "history", "profile"],
+  // No History for the offices (2026-11-25): submission history was removed from
+  // their dashboard, and the sidebar must keep covering every bottom tab.
+  procurement: ["home", "stock", "profile"],
+  stock: ["home", "receive", "stock", "profile"],
   admin: ["home", "users", "settings", "profile"],
   qc_officer: ["home", "qc", "profile"],
   qc_manager: ["home", "qc", "profile"],
@@ -227,9 +233,7 @@ export type SideNavKey =
   | "production"
   | "stock"
   | "herbs"
-  | "analysis"
   | "receive"
-  | "invoices"
   | "dispatch"
   | "returns"
   | "donations"
@@ -237,10 +241,10 @@ export type SideNavKey =
   | "reports"
   | "monthly-report"
   | "procurement-report"
+  | "distribution"
   | "qc-new"
   | "qc-history"
   | "qc-standards"
-  | "history"
   | "profile"
 
 export interface SideNavItem extends NavDestination {
@@ -257,11 +261,9 @@ export interface SideNavSection {
 const SIDE: Record<SideNavKey, SideNavItem> = {
   home: { key: "home", href: "/dashboard", label: "Dashboard" },
   production: { key: "production", href: "/dashboard/production", label: "Production analysis" },
-  stock: { key: "stock", href: "/dashboard/stock", label: "Stock levels", extraPrefixes: ["/dashboard/stock/material"] },
+  stock: { key: "stock", href: "/dashboard/stock", label: "Stock and Material Level", extraPrefixes: ["/dashboard/stock/material"] },
   herbs: { key: "herbs", href: "/dashboard/stock/herbs", label: "Herbs" },
-  analysis: { key: "analysis", href: "/dashboard/stock/analysis", label: "Stock analysis" },
   receive: { key: "receive", href: "/dashboard/stock/receipts", label: "Receive & issue" },
-  invoices: { key: "invoices", href: "/dashboard/stock/invoices", label: "Supplier invoices" },
   dispatch: { key: "dispatch", href: "/dashboard/stock/dispatch", label: "Dispatch" },
   returns: { key: "returns", href: "/dashboard/stock/returns", label: "Product returns" },
   donations: { key: "donations", href: "/dashboard/stock/donations", label: "Donations" },
@@ -269,27 +271,31 @@ const SIDE: Record<SideNavKey, SideNavItem> = {
   reports: { key: "reports", href: "/dashboard/reports", label: "All reports & exports" },
   "monthly-report": { key: "monthly-report", href: "/dashboard/stock/monthly-report", label: "Monthly stock report" },
   "procurement-report": { key: "procurement-report", href: "/dashboard/stock/procurement-report", label: "Procurement report" },
+  distribution: { key: "distribution", href: "/dashboard/stock/distribution", label: "Distribution analysis" },
   "qc-new": { key: "qc-new", href: "/dashboard/qc/new", label: "New inspection" },
   // Inspection detail pages (/dashboard/qc/<id>) and the /dashboard/qc overview light this item.
   "qc-history": { key: "qc-history", href: "/dashboard/qc/history", label: "Inspection history", extraPrefixes: ["/dashboard/qc"] },
   "qc-standards": { key: "qc-standards", href: "/dashboard/qc/standards", label: "QC standards" },
-  history: { key: "history", href: "/dashboard/history", label: "Submission history" },
   profile: { key: "profile", href: "/dashboard/profile", label: "Profile" },
 }
 
 const section = (heading: string, keys: SideNavKey[]): SideNavSection => ({ heading, items: keys.map((k) => SIDE[k]) })
 
-const VIEW_MOVEMENTS: SideNavKey[] = ["invoices", "dispatch", "returns", "donations"]
+// Supplier invoices and the separate Stock analysis page were removed (2026-11-25).
+const VIEW_MOVEMENTS: SideNavKey[] = ["dispatch", "returns", "donations"]
 // No herbs here: herb stock is the Production Manager's alone (see canSeeHerbs).
-const INVENTORY: SideNavKey[] = ["stock", "analysis"]
-const ACCOUNT = section("Account", ["history", "profile"])
+const INVENTORY: SideNavKey[] = ["stock"]
+// Submission history was taken out of the sidebar (2026-11-25). The page itself
+// remains (supervisors' "My History", the phone tabs, and Reports still reach it).
+const ACCOUNT = section("Account", ["profile"])
 
 const SIDE_NAV_BY_ROLE: Partial<Record<UserRole, SideNavSection[]>> = {
   stock: [
     section("Overview", ["home"]),
     section("Inventory", INVENTORY),
     section("Movements", ["receive", ...VIEW_MOVEMENTS]),
-    section("Reports", ["monthly-report"]),
+    // The Daily Distribution Analysis is the stock office's alone (DISTRIBUTION_ROLES).
+    section("Reports", ["distribution", "monthly-report"]),
     ACCOUNT,
   ],
   // Read-only: no Receive & issue, which only the stock role may record.
@@ -302,7 +308,7 @@ const SIDE_NAV_BY_ROLE: Partial<Record<UserRole, SideNavSection[]>> = {
   ],
   manager: [
     section("Overview", ["home", "production"]),
-    section("Inventory", ["stock", "herbs", "analysis"]),
+    section("Inventory", ["stock", "herbs"]),
     section("Movements", VIEW_MOVEMENTS),
     section("Reports", ["matrix", "monthly-report", "reports"]),
     ACCOUNT,

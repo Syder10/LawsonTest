@@ -11,6 +11,7 @@ import {
   canWriteStock,
   activeNavHref,
   sideNavFor,
+  canSeeDistribution,
   STOCK_READ_ROLES,
   STOCK_WRITE_ROLES,
   canSeeHerbs,
@@ -38,12 +39,13 @@ describe("navFor", () => {
     }
   })
 
-  it("only offers History to the roles that file something", () => {
-    // Supervisors file production records; procurement's history IS its receipts
-    // log. Managers and admins file nothing, so History is not their work — they
-    // read the analytics dashboard instead.
+  it("only offers History to supervisors", () => {
+    // Supervisors file production records and check them under History. The stock
+    // and procurement offices had it too until 2026-11-25, when submission history
+    // was removed from their dashboard. Managers and admins file nothing.
     expect(navFor("supervisor").map((i) => i.key)).toContain("history")
-    expect(navFor("procurement").map((i) => i.key)).toContain("history")
+    expect(navFor("procurement").map((i) => i.key)).not.toContain("history")
+    expect(navFor("stock").map((i) => i.key)).not.toContain("history")
     expect(navFor("manager").map((i) => i.key)).not.toContain("history")
     expect(navFor("admin").map((i) => i.key)).not.toContain("history")
   })
@@ -159,8 +161,8 @@ describe("isActiveNav", () => {
 
   it("confirms navigation for other roles remains unchanged", () => {
     expect(navFor("supervisor").map((i) => i.key)).toEqual(["home", "submit", "history", "profile"])
-    expect(navFor("procurement").map((i) => i.key)).toEqual(["home", "stock", "history", "profile"])
-    expect(navFor("stock").map((i) => i.key)).toEqual(["home", "receive", "stock", "history", "profile"])
+    expect(navFor("procurement").map((i) => i.key)).toEqual(["home", "stock", "profile"])
+    expect(navFor("stock").map((i) => i.key)).toEqual(["home", "receive", "stock", "profile"])
     expect(navFor("admin").map((i) => i.key)).toEqual(["home", "users", "settings", "profile"])
     expect(navFor("qc_officer").map((i) => i.key)).toEqual(["home", "qc", "profile"])
     expect(navFor("qc_manager").map((i) => i.key)).toEqual(["home", "qc", "profile"])
@@ -401,5 +403,20 @@ describe("sideNavFor", () => {
     const qc = itemsFor("qc_manager")
     expect(activeNavHref("/dashboard/qc/new", qc)).toBe("/dashboard/qc/new")
     expect(activeNavHref("/dashboard/qc/0b6f-uuid", qc)).toBe("/dashboard/qc/history")
+  })
+})
+
+describe("Daily Distribution Analysis access (2026-11-25)", () => {
+  it("is the stock office's alone", () => {
+    expect(canSeeDistribution("stock")).toBe(true)
+    for (const role of ["procurement", "manager", "admin", "supervisor", "qc_officer", "qc_manager"]) {
+      expect(canSeeDistribution(role)).toBe(false)
+    }
+  })
+  it("appears in the stock sidebar and in no other", () => {
+    const has = (role: string) =>
+      (sideNavFor(role) ?? []).some((s) => s.items.some((i) => i.href === "/dashboard/stock/distribution"))
+    expect(has("stock")).toBe(true)
+    for (const role of ["procurement", "manager", "admin", "supervisor", "qc_manager"]) expect(has(role)).toBe(false)
   })
 })

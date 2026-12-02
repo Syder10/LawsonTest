@@ -12,13 +12,11 @@ import {
   Send,
   ClipboardList,
   Truck,
-  FileText,
   Warehouse,
   Factory,
   ChevronRight,
   ArrowUpRight,
   Boxes,
-  History,
   RotateCcw,
   Calendar,
   Gift,
@@ -26,7 +24,7 @@ import {
   CheckCircle2,
   SlidersHorizontal,
   Layers,
-  Table2,
+  Sheet,
 } from "lucide-react"
 import { fmt, fmt1 } from "@/components/features/dashboard/manager/viz"
 import { byUrgency } from "@/lib/domain/stock-status"
@@ -384,7 +382,7 @@ export function StockDashboard({ userName }: { userName: string | null }) {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-ink-primary">Audit, Reports & Governance</h3>
-                  <p className="text-xs text-ink-muted">Reconciliation, invoices & counts</p>
+                  <p className="text-xs text-ink-muted">Reconciliation & counts</p>
                 </div>
               </div>
             </div>
@@ -419,58 +417,26 @@ export function StockDashboard({ userName }: { userName: string | null }) {
                   <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Stock Levels & Counts</span>
+                  <span className="block text-sm font-bold text-ink-primary">Stock and Material Level</span>
                   <span className="block text-xs text-ink-muted">Balances & reconciliations</span>
                 </div>
               </Link>
 
+              {/* Phones have no sidebar, so the stock office's daily sheet is linked here
+                  too. This dashboard is the stock role's alone, as is the sheet. */}
               <Link
-                href="/dashboard/stock/invoices"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
+                href="/dashboard/stock/distribution"
+                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm sm:col-span-2"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <FileText className="h-4 w-4" />
+                    <Sheet className="h-4 w-4" />
                   </div>
                   <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Supplier Invoices</span>
-                  <span className="block text-xs text-ink-muted">GRN & matching</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/history"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <History className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Ledger History</span>
-                  <span className="block text-xs text-ink-muted">Audit trail of transactions</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/stock/analysis"
-                className="group flex flex-col justify-between rounded-xl border-2 border-brand-primary/20 bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm sm:col-span-2"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <Table2 className="h-4 w-4" />
-                  </div>
-                  <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[10px] font-bold text-brand-primary">
-                    Packaging & Stock Matrix
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Production & Stock Analysis</span>
-                  <span className="block text-xs text-ink-muted">Packaging production pivot matrix, material burn rates & inventory coverage</span>
+                  <span className="block text-sm font-bold text-ink-primary">Daily Distribution Analysis</span>
+                  <span className="block text-xs text-ink-muted">Produced, distributed, returned and closing balance, day by day</span>
                 </div>
               </Link>
             </div>

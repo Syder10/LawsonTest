@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Loader2, AlertCircle, RefreshCw } from "lucide-react"
 import { fmt, shortDay } from "@/components/features/dashboard/manager/viz"
 import { materialDescriptorForKey } from "@/lib/domain/stock-materials"
-import { ALL_TIME, isAllTime, requestFrom, ALL_TIME_LABEL } from "@/lib/domain/date-window"
+import { ALL_TIME, DATE_PRESETS, isAllTime, requestFrom, ALL_TIME_LABEL } from "@/lib/domain/date-window"
 import { Card, CardHeader, DataTable, EmptyState, Field, Select, type Column } from "@/components/primitives"
 
 // The stock office's History IS the stock ledger: current on-hand for every
@@ -44,14 +44,6 @@ interface Report {
 type GroupFilter = "all" | "procurement" | "production"
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
-const PRESETS = [
-  { label: "All time", from: () => ALL_TIME },
-  { label: "30d", from: () => daysAgo(29) },
-  { label: "90d", from: () => daysAgo(89) },
-  { label: "1y", from: () => daysAgo(364) },
-]
-
 export function StockLedgerIndex() {
   const [from, setFrom] = useState(ALL_TIME)
   const [to, setTo] = useState(iso(new Date()))
@@ -179,7 +171,7 @@ export function StockLedgerIndex() {
 
       <div className="bg-surface-card rounded-2xl border border-hairline p-3 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 mr-1">
-          {PRESETS.map((p) => {
+          {DATE_PRESETS.map((p) => {
             const active = p.from() === from && to === iso(new Date())
             return (
               <button

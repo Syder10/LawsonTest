@@ -10,6 +10,7 @@ import {
   allMaterials,
   columnsFor,
   deptMetrics,
+  displayKpi,
   evaluate,
   sourceTables,
   trendSeries,
@@ -241,8 +242,7 @@ export async function GET(request: Request) {
       return {
         key: kpi.key,
         label: kpi.label,
-        unit: kpi.unit,
-        value: evaluate(kpi.compute, sums, rows.length),
+        ...displayKpi(kpi, evaluate(kpi.compute, sums, rows.length), sums, settings.conversions),
         goodDirection: kpi.goodDirection,
         hint: kpi.hint,
       }

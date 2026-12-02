@@ -23,7 +23,7 @@ import { PackagingPivotTable } from "@/components/features/dashboard/manager/pac
 import { BlowingPivotTable } from "@/components/features/dashboard/manager/blowing-pivot-table"
 import { FillingPivotTable } from "@/components/features/dashboard/manager/filling-pivot-table"
 import { BlendingPivotTable } from "@/components/features/dashboard/manager/blending-pivot-table"
-import { fmt1 } from "@/components/features/dashboard/manager/viz"
+import { fmt, fmt1 } from "@/components/features/dashboard/manager/viz"
 import { isDepartmentReport, type AnalyticsResponse } from "@/lib/domain/analytics-contract"
 import type { MaterialStatus } from "@/lib/domain/stock-status"
 import { isAllTime, requestFrom, ALL_TIME_LABEL } from "@/lib/domain/date-window"
@@ -35,7 +35,9 @@ import {
 } from "@/lib/domain/manager-filters"
 
 /** A value that may be uncomputable (rate with no production) — never NaN. */
-const kpiValue = (v: number | null) => (v === null ? "—" : v)
+// A fractional value (12.4 drums, a 2.5% rate) is passed as text: StatTile's
+// compact() rounds numbers to whole units, which would show 12.4 drums as "12".
+const kpiValue = (v: number | null) => (v === null ? "—" : Number.isInteger(v) ? v : fmt1(v))
 
 /**
  * "250 litres each" under the drum count, from the material row rather than from a
@@ -296,7 +298,18 @@ export function ProductionClient() {
                     label={k.label}
                     value={kpiValue(k.value)}
                     unit={k.value === null ? undefined : k.unit}
-                    sub={k.hint}
+                    sub={
+                      k.equivalent && k.value !== null ? (
+                        <span className="flex flex-col">
+                          <span className="tnum font-semibold text-ink-secondary">
+                            = {fmt(k.equivalent.value)} {k.equivalent.unit}
+                          </span>
+                          {k.hint && <span>{k.hint}</span>}
+                        </span>
+                      ) : (
+                        k.hint
+                      )
+                    }
                     accent={k.goodDirection === "down" ? "warning" : "brand"}
                   />
                 ))}

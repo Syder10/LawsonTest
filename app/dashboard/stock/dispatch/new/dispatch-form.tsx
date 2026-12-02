@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { PRODUCTS } from "@/lib/domain/record-types"
 import { SHIFT_ORDER, shiftDateFor } from "@/lib/shift-config"
-import { DISPATCH_BRANCHES, validateDispatch, type DispatchInput } from "@/lib/domain/dispatch"
+import { DISPATCH_BRANCHES, DISPATCH_DETAILS_MAX, validateDispatch, type DispatchInput } from "@/lib/domain/dispatch"
 import type { Product, Shift } from "@/lib/db/types"
 import { Card, Eyebrow, Field, NumberInput, PageHeader, Select, TextArea, TextInput } from "@/components/primitives"
 import { Button } from "@/components/ui/button"
@@ -21,6 +21,7 @@ export function DispatchForm() {
   const [driverName, setDriverName] = useState("")
   const [destination, setDestination] = useState("")
   const [waybill, setWaybill] = useState("")
+  const [details, setDetails] = useState("")
   const [remarks, setRemarks] = useState("")
   const [cartons, setCartons] = useState<Record<Product, string>>(
     () => Object.fromEntries(PRODUCTS.map((p) => [p, ""])) as Record<Product, string>,
@@ -35,6 +36,7 @@ export function DispatchForm() {
     driverName,
     destination,
     waybillNumber: waybill || null,
+    details: details || null,
     remarks: remarks || null,
     lines: PRODUCTS.map((p) => ({ product: p, cartons: Number(cartons[p] || 0) })),
   })
@@ -115,6 +117,23 @@ export function DispatchForm() {
                 <option key={b} value={b}>{b}</option>
               ))}
             </Select>
+          )}
+        </Field>
+        {/* Shown in DETAILS on the Daily Distribution Analysis, as
+            "Details (Driver) Destination" — e.g. "Esther and Anastasia (Elvis Ofori) Techiman". */}
+        <Field
+          label="Details"
+          hint="Who the load is for — the customer, or the float team for Float. Optional."
+          error={errors.details}
+        >
+          {(p) => (
+            <TextInput
+              {...p}
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+              maxLength={DISPATCH_DETAILS_MAX}
+              placeholder="e.g. Esther and Anastasia"
+            />
           )}
         </Field>
         <Field label="Waybill number" hint="Optional. Must be unique where given." error={errors.waybill}>

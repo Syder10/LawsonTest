@@ -83,14 +83,37 @@ export async function GET(request: NextRequest) {
   const rows = (data ?? []) as (Omit<DonationRow, "cartons"> & { cartons: number | string })[]
   const donations = rows.map(toDonationDetail)
 
-  // Aggregate totals
+  // Totals cover the WHOLE window, not the `limit`-row list above: with "All time"
+  // the window can hold more donations than the list shows, and totals summed from
+  // the list would read low with nothing to say so. Read just product + cartons in
+  // pages, because PostgREST also caps a single response (Supabase default 1000).
+  const PAGE = 1000
   const totalsMap = new Map<Product, { cartons: number; count: number }>()
-  for (const d of donations) {
-    const cur = totalsMap.get(d.product) ?? { cartons: 0, count: 0 }
-    cur.cartons += d.cartons
-    cur.count += 1
-    totalsMap.set(d.product, cur)
+  for (let offset = 0; ; ) {
+    const { data: page, error: pageErr } = await supabase
+      .from("donations")
+      .select("product, cartons")
+      .gte("date", from)
+      .lte("date", to)
+      .order("id")
+      .range(offset, offset + PAGE - 1)
+    if (pageErr) {
+      console.error("[donations] totals error:", pageErr.message)
+      return NextResponse.json({ error: "Failed to load donations" }, { status: 500 })
+    }
+    for (const r of (page ?? []) as { product: Product; cartons: number | string }[]) {
+      const cur = totalsMap.get(r.product) ?? { cartons: 0, count: 0 }
+      cur.cartons += Number(r.cartons) || 0
+      cur.count += 1
+      totalsMap.set(r.product, cur)
+    }
+    // Stop on an EMPTY page and advance by the rows actually returned: if the
+    // project's row cap is ever below PAGE, stopping on a short page would end
+    // early, and stepping by PAGE would skip rows. Either would undercount.
+    if (!page || page.length === 0) break
+    offset += page.length
   }
+  const donationCount = [...totalsMap.values()].reduce((s, t) => s + t.count, 0)
 
   const totals: DonationTotal[] = Array.from(totalsMap.entries()).map(([product, stat]) => ({
     product,
@@ -102,6 +125,7 @@ export async function GET(request: NextRequest) {
     filters: { from, to },
     totals,
     donations,
+    donationCount,
     last_updated: new Date().toISOString(),
   })
 }

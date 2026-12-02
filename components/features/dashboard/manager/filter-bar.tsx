@@ -7,6 +7,7 @@ import { DEPARTMENTS, PRODUCTS } from "@/lib/domain/record-types"
 import { hasProductSplit } from "@/lib/domain/dept-metrics"
 import { SHIFT_ORDER, shiftTone } from "@/lib/shift-config"
 import { ALL_TIME } from "@/lib/domain/date-window"
+import { monthWindow, previousMonthWindow } from "@/lib/domain/period"
 import type { ManagerFilters } from "@/lib/domain/manager-filters"
 import { Chip } from "@/components/primitives"
 import {
@@ -20,7 +21,6 @@ import {
 export type Filters = ManagerFilters
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
 
 export const DEFAULT_FILTERS: Filters = {
   from: ALL_TIME,
@@ -30,19 +30,24 @@ export const DEFAULT_FILTERS: Filters = {
   product: "",
 }
 
+// Three presets only — All time, Last month, This month — plus the custom range,
+// shift and product. The rolling 7/30/90-day presets were removed (2026-11-25):
+// the business reads production by calendar month. Month bounds come from
+// lib/domain/period so they match the matrices and monthly reports exactly.
 const PRESETS: { label: string; range: () => { from: string; to: string } }[] = [
   { label: "All time", range: () => ({ from: ALL_TIME, to: iso(new Date()) }) },
-  { label: "7d", range: () => ({ from: daysAgo(6), to: iso(new Date()) }) },
-  { label: "30d", range: () => ({ from: daysAgo(29), to: iso(new Date()) }) },
-  { label: "90d", range: () => ({ from: daysAgo(89), to: iso(new Date()) }) },
+  {
+    label: "Last month",
+    range: () => {
+      const w = previousMonthWindow(new Date())
+      return { from: w.start, to: w.end }
+    },
+  },
   {
     label: "This month",
     range: () => {
       const n = new Date()
-      return {
-        from: `${n.getUTCFullYear()}-${String(n.getUTCMonth() + 1).padStart(2, "0")}-01`,
-        to: iso(n),
-      }
+      return { from: monthWindow(n).start, to: iso(n) }
     },
   },
 ]

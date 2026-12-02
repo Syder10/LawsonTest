@@ -7,6 +7,7 @@ import {
   grandTotalCartons,
   isBreakdownDimension,
   toDispatchDetail,
+  DISPATCH_DETAILS_MAX,
   totalsFromDispatches,
   validateDispatch,
   DISPATCH_BRANCHES,
@@ -49,7 +50,7 @@ describe("validateDispatch", () => {
   it("accepts every confirmed branch and rejects an unlisted destination", () => {
     expect(DISPATCH_BRANCHES).toEqual([
       "Head Office", "Accra", "Bolgatanga", "Cape Coast", "Ho & Togo",
-      "Koforidua", "Takoradi", "Tarkwa", "Techiman", "Wa",
+      "Koforidua", "Takoradi", "Tarkwa", "Techiman", "Wa", "Float",
     ])
     for (const destination of DISPATCH_BRANCHES) expect(validateDispatch({ ...good, destination }).ok).toBe(true)
     expect(validateDispatch({ ...good, destination: "Unknown" }).errors.destination).toBeTruthy()
@@ -73,8 +74,8 @@ describe("emptyDispatchLines", () => {
 
 describe("totalsFromDispatches", () => {
   const dispatches: DispatchDetail[] = [
-    { id: "d1", date: "2026-09-20", shift: "Morning", vehicleReg: "V1", driverName: "A", destination: "Accra", waybillNumber: null, releasedBy: null, remarks: null, lines: [line("Bitters", 100), line("Ginger", 50)], totalCartons: 150 },
-    { id: "d2", date: "2026-09-20", shift: "Morning", vehicleReg: "V2", driverName: "B", destination: "Kumasi", waybillNumber: null, releasedBy: null, remarks: null, lines: [line("Bitters", 20)], totalCartons: 20 },
+    { id: "d1", date: "2026-09-20", shift: "Morning", vehicleReg: "V1", driverName: "A", destination: "Accra", waybillNumber: null, releasedBy: null, remarks: null, details: null, lines: [line("Bitters", 100), line("Ginger", 50)], totalCartons: 150 },
+    { id: "d2", date: "2026-09-20", shift: "Morning", vehicleReg: "V2", driverName: "B", destination: "Kumasi", waybillNumber: null, releasedBy: null, remarks: null, details: null, lines: [line("Bitters", 20)], totalCartons: 20 },
   ]
   it("sums cartons per product and counts distinct loads, not lines", () => {
     const totals = totalsFromDispatches(dispatches)
@@ -115,5 +116,28 @@ describe("breakdown dimensions", () => {
     for (const d of BREAKDOWN_DIMENSIONS) expect(DIMENSION_LABELS[d]).toBeTruthy()
     expect(isBreakdownDimension("vehicle")).toBe(true)
     expect(isBreakdownDimension("colour")).toBe(false)
+  })
+})
+
+describe("dispatch details (0018)", () => {
+  const base = {
+    date: "2026-11-25", shift: "Morning" as const, vehicleReg: "GT-1", driverName: "Elvis Ofori",
+    destination: "Techiman", lines: [{ product: "Bitters" as const, cartons: 10 }],
+  }
+  it("is optional", () => {
+    expect(validateDispatch(base).ok).toBe(true)
+    expect(validateDispatch({ ...base, details: "" }).ok).toBe(true)
+  })
+  it("accepts up to DISPATCH_DETAILS_MAX characters and rejects more", () => {
+    expect(validateDispatch({ ...base, details: "x".repeat(DISPATCH_DETAILS_MAX) }).ok).toBe(true)
+    expect(validateDispatch({ ...base, details: "x".repeat(DISPATCH_DETAILS_MAX + 1) }).errors.details).toBeTruthy()
+  })
+  it("reaches the dispatch log", () => {
+    const d = toDispatchDetail({
+      id: "1", date: "2026-11-25", shift: "Morning", vehicle_reg: "GT-1", driver_name: "Elvis Ofori",
+      destination: "Techiman", waybill_number: null, released_by: null, remarks: null,
+      details: "Esther and Anastasia", user_id: null, created_at: "", updated_at: "", dispatch_lines: [],
+    })
+    expect(d.details).toBe("Esther and Anastasia")
   })
 })

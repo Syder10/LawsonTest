@@ -2,7 +2,7 @@ import type { User } from "@supabase/supabase-js"
 import { createServerSupabase } from "@/lib/supabase/server"
 import type { ProfileRow, UserRole } from "@/lib/db/types"
 import { getProfileForUser } from "@/lib/auth/profile"
-import { STOCK_READ_ROLES, STOCK_WRITE_ROLES } from "@/lib/domain/roles"
+import { DISTRIBUTION_ROLES, STOCK_READ_ROLES, STOCK_WRITE_ROLES } from "@/lib/domain/roles"
 
 // ============================================================================
 // Auth guards — one implementation, used by every API route / server action.
@@ -71,6 +71,9 @@ export const requireStockWrite = () => requireRole(STOCK_WRITE_ROLES)
  * predicate `can_read_stock()` (0010). Admin has system screens only.
  */
 export const requireStockRead = () => requireRole(STOCK_READ_ROLES)
+
+/** The Daily Distribution Analysis: the stock office only (see DISTRIBUTION_ROLES). */
+export const requireDistribution = () => requireRole(DISTRIBUTION_ROLES)
 
 /**
  * QC access guards: QC Officers and QC Managers can view records and submit tests.

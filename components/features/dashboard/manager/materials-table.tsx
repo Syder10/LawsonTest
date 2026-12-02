@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { ClipboardCheck } from "lucide-react"
+import { ChevronDown, ClipboardCheck } from "lucide-react"
 import { fmt, fmt1, shortDay } from "./viz"
 import type { MaterialStatus } from "./types"
 import { MIN_SAMPLE_DAYS, burnLooksImplausible, byUrgency } from "@/lib/domain/stock-status"
@@ -37,6 +37,7 @@ export function MaterialsTable({
   const [reconcile, setReconcile] = useState<ReconcileTarget | null>(null)
   const [open, setOpen] = useState(false)
   const [counts, setCounts] = useState<StockCount[]>([])
+  const [countsOpen, setCountsOpen] = useState(false)
 
   const loadCounts = useCallback(async () => {
     try {
@@ -206,10 +207,36 @@ export function MaterialsTable({
         />
       </Card>
 
+      {/* Collapsed by default — a reference table, not a headline. The whole header
+          row is the toggle (44px tall) so it is easy to hit on a phone. */}
       {counts.length > 0 && (
         <Card>
-          <CardHeader title="Recent counts & variances" hint="counted vs the system balance" />
-          <DataTable columns={countColumns} rows={counts} rowKey={(c) => c.id} />
+          <button
+            type="button"
+            onClick={() => setCountsOpen((o) => !o)}
+            aria-expanded={countsOpen}
+            aria-controls="recent-counts"
+            className="w-full min-h-11 px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-surface-sunken transition-colors rounded-xl"
+          >
+            <span>
+              <span className="block text-sm font-bold text-ink-primary">Recent counts & variances</span>
+              <span className="block text-xs text-ink-muted">
+                {counts.length} count{counts.length === 1 ? "" : "s"} · counted vs the system balance
+              </span>
+            </span>
+            <span className="flex items-center gap-1 text-xs font-bold text-brand shrink-0">
+              {countsOpen ? "Hide" : "Show"}
+              <ChevronDown
+                className={`w-4 h-4 transition-transform ${countsOpen ? "rotate-180" : ""}`}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+          {countsOpen && (
+            <div id="recent-counts" className="border-t border-hairline">
+              <DataTable columns={countColumns} rows={counts} rowKey={(c) => c.id} />
+            </div>
+          )}
         </Card>
       )}
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { BarChart2, ClipboardList, FileText, History, Package } from "lucide-react"
+import { BarChart2, ClipboardList, FileText, Package } from "lucide-react"
 import { ActionBtn } from "@/components/features/shared/action-btn"
 import { Eyebrow } from "@/components/primitives"
 
@@ -28,10 +28,9 @@ export function ProcurementDashboard() {
       </div>
 
       <div className="space-y-2">
-        <ActionBtn href="/dashboard/stock" icon={BarChart2} label="Stock levels & days of cover" primary />
+        <ActionBtn href="/dashboard/stock" icon={BarChart2} label="Stock and Material Level" primary />
         <ActionBtn href="/dashboard/stock/procurement-report" icon={ClipboardList} label="Procurement stock analysis report" />
         <ActionBtn href="/dashboard/stock/monthly-report" icon={FileText} label="Monthly stock report" />
-        <ActionBtn href="/dashboard/history" icon={History} label="Submission history" />
       </div>
     </div>
   )

@@ -268,6 +268,8 @@ export type DispatchRow = {
   waybill_number: string | null
   released_by: string | null
   remarks: string | null
+  /** Who the load was for, as the dispatcher wrote it (0018). Optional. */
+  details: string | null
   user_id: string | null
   created_at: string
   updated_at: string
@@ -631,6 +633,8 @@ export type Database = {
           p_lines: { product: Product; cartons: number }[]
           p_waybill?: string | null
           p_remarks?: string | null
+          /** Who the load was for (customer / float team). Blank is stored as NULL (0018). */
+          p_details?: string | null
         }
         Returns: DispatchRow
       }
@@ -666,6 +670,52 @@ export type Database = {
       dispatch_breakdown: {
         Args: { p_from: string; p_to: string; p_dimension: "vehicle" | "driver" | "destination" }
         Returns: { label: string; cartons: number; loads: number }[]
+      }
+
+      /**
+       * Cartons produced per day/month/year (0016). NULL bounds are unbounded.
+       * numeric arrives as a STRING over PostgREST — coerce via periodTotalsFrom().
+       */
+      cartons_produced_by_period: {
+        Args: { p_from: string | null; p_to: string | null; p_grain: "day" | "month" | "year" }
+        Returns: {
+          period: string
+          bitters: number | string
+          ginger: number | string
+          total: number | string
+          first_date: string | null
+          last_date: string | null
+        }[]
+      }
+
+      /**
+       * Finished-goods balance per product through p_date inclusive (NULL = all):
+       * produced − dispatched + returned − spoiled − donated (0017). numeric
+       * arrives as a STRING over PostgREST — Number() every field.
+       */
+      finished_goods_balance_asof: {
+        Args: { p_date: string | null }
+        Returns: {
+          product: Product
+          produced: number | string
+          dispatched: number | string
+          returned: number | string
+          spoiled: number | string
+          donated: number | string
+          available: number | string
+        }[]
+      }
+
+      /** Cartons produced per shift × crew (0016). Coerce via crewTotalsFrom(). */
+      cartons_produced_by_crew: {
+        Args: { p_from: string | null; p_to: string | null }
+        Returns: {
+          shift: Shift
+          crew: string
+          bitters: number | string
+          ginger: number | string
+          total: number | string
+        }[]
       }
     }
     Enums: {

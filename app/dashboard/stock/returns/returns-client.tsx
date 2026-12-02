@@ -6,6 +6,7 @@ import { AlertCircle, Download, Loader2, Plus, RefreshCw, RotateCcw } from "luci
 import { shortDay } from "@/components/features/dashboard/manager/viz"
 import type { ProductReturnDetail, ProductReturnTotal } from "@/lib/domain/product-returns"
 import type { Product } from "@/lib/db/types"
+import { DATE_PRESETS, DEFAULT_PRESET_FROM, requestFrom } from "@/lib/domain/date-window"
 import {
   Card,
   Chip,
@@ -20,16 +21,12 @@ interface ReturnsReport {
   filters: { from: string; to: string }
   totals: ProductReturnTotal[]
   returns: ProductReturnDetail[]
+  /** Exact returns in the whole window; `returns` is only the most recent page. */
+  returnCount: number
   last_updated: string
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
-const PRESETS = [
-  { label: "7d", from: () => daysAgo(6) },
-  { label: "30d", from: () => daysAgo(29) },
-  { label: "90d", from: () => daysAgo(89) },
-]
 const fmt = (n: number) => n.toLocaleString()
 
 function toCsv(rows: ProductReturnDetail[]): string {
@@ -57,7 +54,7 @@ function toCsv(rows: ProductReturnDetail[]): string {
 }
 
 export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
-  const [from, setFrom] = useState(daysAgo(29))
+  const [from, setFrom] = useState(() => DEFAULT_PRESET_FROM())
   const [to, setTo] = useState(iso(new Date()))
   const [data, setData] = useState<ReturnsReport | null>(null)
   const [loading, setLoading] = useState(true)
@@ -67,7 +64,7 @@ export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
     setLoading(true)
     setError(false)
     try {
-      const res = await fetch(`/api/returns?from=${from}&to=${to}`)
+      const res = await fetch(`/api/returns?from=${requestFrom(from)}&to=${to}`)
       if (!res.ok) throw new Error()
       setData(await res.json())
     } catch {
@@ -90,7 +87,11 @@ export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
     URL.revokeObjectURL(url)
   }
 
-  const grandTotal = data ? data.returns.reduce((sum, r) => sum + r.cartons, 0) : 0
+  // Window-wide figures from the API, not the list: the list holds only the most
+  // recent `limit` returns, and "All time" can hold more.
+  const grandTotal = (data?.totals ?? []).reduce((sum, t) => sum + t.cartons, 0)
+  const returnCountShown = data?.returnCount ?? 0
+  const listTruncated = !!data && returnCountShown > data.returns.length
   const cartonsOf = (p: Product) => data?.totals.find((t) => t.product === p)?.cartons ?? 0
 
   const columns: Column<ProductReturnDetail>[] = [
@@ -173,7 +174,7 @@ export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
     <div className="space-y-5 animate-fade-in-up">
       <PageHeader
         title="Product Returns"
-        description={data ? `${data.returns.length} return events · ${fmt(grandTotal)} cartons` : "Finished goods returned to stock"}
+        description={data ? `${fmt(returnCountShown)} return events · ${fmt(grandTotal)} cartons${listTruncated ? ` · latest ${fmt(data.returns.length)} listed` : ""}` : "Finished goods returned to stock"}
         actions={
           <>
             {canWrite && (
@@ -205,7 +206,7 @@ export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
 
       <div className="bg-surface-card rounded-2xl border border-hairline p-3 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 mr-1">
-          {PRESETS.map((p) => {
+          {DATE_PRESETS.map((p) => {
             const active = p.from() === from && to === iso(new Date())
             return (
               <button
@@ -260,7 +261,7 @@ export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
         />
         <StatTile
           label="Return records"
-          value={data ? data.returns.length : "—"}
+          value={data ? returnCountShown : "—"}
           unit="rows"
           accent="neutral"
         />

@@ -1,4 +1,5 @@
 import type { Product } from "@/lib/db/types"
+import type { Conversions } from "@/lib/domain/settings"
 import { DEPARTMENTS, recordTypesForDepartment } from "@/lib/domain/record-types"
 
 // ============================================================================
@@ -45,6 +46,49 @@ export interface DeptKpi {
   goodDirection?: "up" | "down"
   /** Short explanation surfaced as a tooltip / sub-line. */
   hint?: string
+  /**
+   * A second unit shown beneath the value — the summed `column` of the same table
+   * (e.g. drums above, litres beneath). It reads a column the DATABASE derives,
+   * never a factor applied here, so the card agrees with every other screen that
+   * reads that column.
+   */
+  equivalent?: { column: string; unit: string }
+  /**
+   * Show the value in a container unit instead of the recorded one: the computed
+   * value ÷ the named admin conversion (e.g. litres ÷ drumLitres → drums), with the
+   * recorded value beneath as the equivalent. The factor is the LIVE setting, never
+   * a constant here. Applies to `sum` KPIs only. See displayKpi().
+   */
+  showAs?: { divideBy: keyof Conversions; unit: string }
+}
+
+/**
+ * The value, unit and beneath-line a KPI card shows, from the computed value and
+ * the summed columns. Declared here once; the report route calls it.
+ */
+export function displayKpi(
+  kpi: DeptKpi,
+  value: number | null,
+  sums: Record<string, number>,
+  conversions: Conversions,
+): { value: number | null; unit?: string; equivalent?: { value: number; unit: string } } {
+  if (kpi.showAs && value !== null) {
+    const per = conversions[kpi.showAs.divideBy]
+    // An unset or zero factor cannot convert; fall back to the recorded unit rather
+    // than show Infinity or a guessed figure.
+    if (typeof per === "number" && per > 0) {
+      return {
+        value: Math.round((value / per) * 100) / 100,
+        unit: kpi.showAs.unit,
+        equivalent: { value, unit: kpi.unit ?? "" },
+      }
+    }
+  }
+  return {
+    value,
+    unit: kpi.unit,
+    ...(kpi.equivalent ? { equivalent: { value: sums[kpi.equivalent.column] ?? 0, unit: kpi.equivalent.unit } } : {}),
+  }
 }
 
 export interface DeptMaterial {
@@ -138,11 +182,18 @@ export const DEPT_METRICS: Record<Department, DeptMetricsDef> = {
     kpis: [
       { key: "alcohol_used", label: "Alcohol used", table: "stock_records", compute: { kind: "sum", column: "quantity_used" }, unit: "drums", goodDirection: "down" },
       { key: "alcohol_received", label: "Alcohol received", table: "stock_records", compute: { kind: "sum", column: "quantity_received" }, unit: "drums" },
-      { key: "transferred_litres", label: "Alcohol transferred", table: "alcohol_blending_daily_records", compute: { kind: "sum", column: "alcohol_transferred_litres" }, unit: "litres", hint: "Drums × 250, computed by the database." },
+      // Named for its PURPOSE: alcohol also goes to concentrate extraction and
+      // spices, so "transferred" alone did not say which use this is. Counted in
+      // drums, as the floor counts it; litres beneath come from the database's
+      // generated alcohol_transferred_litres, as the blending matrix reads them.
+      {
+        key: "blending_alcohol", label: "Blending alcohol", table: "alcohol_blending_daily_records",
+        compute: { kind: "sum", column: "alcohol_transferred_drums" }, unit: "drums",
+        equivalent: { column: "alcohol_transferred_litres", unit: "litres" },
+        hint: "Alcohol used for blending only.",
+      },
       { key: "blend_output", label: "Finished blend", table: "alcohol_blending_daily_records", compute: { kind: "sum", column: "finished_products_transferred_litres" }, unit: "litres", goodDirection: "up", hint: "Tanks × 900, computed by the database." },
       { key: "ginger_output", label: "Ginger output", table: "ginger_production_records", compute: { kind: "sum", column: "finished_product_litres" }, unit: "litres", goodDirection: "up" },
-      { key: "ginger_yield", label: "Ginger yield", table: "ginger_production_records", compute: { kind: "ratio", numerator: "finished_product_litres", denominator: "quantity_raw_ginger_bags" }, unit: "L / bag", goodDirection: "up" },
-      { key: "grind_ratio", label: "Grind ratio", table: "ginger_production_records", compute: { kind: "ratio", numerator: "quantity_grinded_ginger", denominator: "quantity_raw_ginger_bags" }, goodDirection: "up" },
       { key: "tanks_started", label: "Extraction tanks started", table: "extraction_monitoring_records", compute: { kind: "count" }, unit: "tanks" },
     ],
     materials: [M.alcohol, M.caramelBitters, M.caramelGinger],
@@ -191,7 +242,16 @@ export const DEPT_METRICS: Record<Department, DeptMetricsDef> = {
     productSplit: false,
     trendKpi: "alcohol_used",
     kpis: [
-      { key: "alcohol_used", label: "Alcohol used", table: "concentrate_alcohol_records", compute: { kind: "sum", column: "total_alcohol_used_litres" }, unit: "litres", hint: "70% + 80%, computed by the database." },
+      // Recorded in litres (the form asks for litres at 70% and 80%), SHOWN in drums
+      // because drums is how the plant counts alcohol everywhere else. Drums are the
+      // litres ÷ the admin's "Litres per alcohol drum"; the recorded litres stay
+      // beneath as the exact figure.
+      {
+        key: "alcohol_used", label: "Alcohol used", table: "concentrate_alcohol_records",
+        compute: { kind: "sum", column: "total_alcohol_used_litres" }, unit: "litres",
+        showAs: { divideBy: "drumLitres", unit: "drums" },
+        hint: "70% + 80% strength.",
+      },
       { key: "tanks_70", label: "Tanks at 70%", table: "concentrate_alcohol_records", compute: { kind: "sum", column: "number_tanks_70" }, unit: "tanks" },
       { key: "tanks_80", label: "Tanks at 80%", table: "concentrate_alcohol_records", compute: { kind: "sum", column: "number_tanks_80" }, unit: "tanks" },
       {
@@ -296,6 +356,7 @@ export function columnsFor(department: string, table: string): string[] {
   for (const k of def.kpis) {
     if (k.table !== table) continue
     if (k.compute.kind === "sum") cols.add(k.compute.column)
+    if (k.equivalent) cols.add(k.equivalent.column)
     if (k.compute.kind === "rate" || k.compute.kind === "ratio") {
       cols.add(k.compute.numerator)
       cols.add(k.compute.denominator)

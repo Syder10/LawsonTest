@@ -76,7 +76,9 @@ export async function GET(request: NextRequest) {
   const to = url.searchParams.get("to") || today
   const limit = Math.min(Number(url.searchParams.get("limit")) || 200, 500)
 
-  const [listRes, totalsRes] = await Promise.all([
+  // `returnCount`: exact count over the whole window (head request), so the figure
+  // stays right when "All time" holds more returns than the list's `limit`.
+  const [listRes, totalsRes, countRes] = await Promise.all([
     supabase
       .from("product_returns")
       .select("*")
@@ -86,6 +88,7 @@ export async function GET(request: NextRequest) {
       .order("created_at", { ascending: false })
       .limit(limit),
     supabase.rpc("product_return_totals", { p_from: from, p_to: to }),
+    supabase.from("product_returns").select("id", { count: "exact", head: true }).gte("date", from).lte("date", to),
   ])
 
   if (listRes.error) {
@@ -103,6 +106,7 @@ export async function GET(request: NextRequest) {
     filters: { from, to },
     totals,
     returns: rows.map(toProductReturnDetail),
+    returnCount: countRes.count ?? rows.length,
     last_updated: new Date().toISOString(),
   })
 }

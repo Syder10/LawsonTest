@@ -205,8 +205,9 @@ describe("Branch statement (page 3)", () => {
   const row = (key: string) => rows.find((r) => r.key === key)!
   const col = (branch: string) => columns.findIndex((c) => c.key === branch)
 
-  it("has one column per branch and the sample's row order", () => {
-    expect(columns).toHaveLength(10)
+  it("has one column per destination (10 branches + Float) and the sample's row order", () => {
+    expect(columns).toHaveLength(11)
+    expect(columns.at(-1)?.key).toBe("Float")
     expect(rows.map((r) => r.key)).toEqual([
       "opening", "production", "available", "gap", "distributions",
       "sales", "spoilage", "returns", "actual", "donations", "distribution", "balance",
@@ -256,8 +257,8 @@ describe("Branch statement (page 3)", () => {
     const withOld = julyReport([{ destination: "Kumasi Depot", cartons: 500 }])
     expect(withOld.unassignedSales).toBe(500)
     const stmt = buildBranchStatement(withOld)
-    expect(stmt.columns).toHaveLength(11)
-    expect(stmt.columns[10].key).toBe("__other")
+    expect(stmt.columns).toHaveLength(12)
+    expect(stmt.columns[11].key).toBe("__other")
     for (const key of ["sales", "actual", "distribution"]) {
       const r = stmt.rows.find((x) => x.key === key)!
       expect(r.cells.reduce<number>((s, c) => s + (c ?? 0), 0), key).toBe(r.total)

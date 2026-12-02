@@ -6,6 +6,7 @@ import {
   columnsFor,
   deptMaterialKeys,
   deptMetrics,
+  displayKpi,
   evaluate,
   hasProductSplit,
   isDepartment,
@@ -275,5 +276,63 @@ describe("isDepartment / deptMetrics", () => {
 
   it("carries a summary line for every department", () => {
     for (const d of DEPARTMENTS) expect(DEPT_METRICS[d].summary.length).toBeGreaterThan(10)
+  })
+})
+
+describe("Alcohol and Blending cards (2026-11-25)", () => {
+  const kpis = DEPT_METRICS["Alcohol and Blending"].kpis
+
+  it("names the blending alcohol by its purpose and counts it in drums, with litres beneath", () => {
+    const k = kpis.find((x) => x.key === "blending_alcohol")
+    expect(k?.label).toBe("Blending alcohol")
+    expect(k?.unit).toBe("drums")
+    expect(k?.compute).toEqual({ kind: "sum", column: "alcohol_transferred_drums" })
+    // Litres come from the database's generated column, never a factor applied here.
+    expect(k?.equivalent).toEqual({ column: "alcohol_transferred_litres", unit: "litres" })
+    expect(kpis.some((x) => x.label === "Alcohol transferred")).toBe(false)
+  })
+
+  it("fetches the equivalent column alongside the value", () => {
+    expect(columnsFor("Alcohol and Blending", "alcohol_blending_daily_records")).toEqual(
+      expect.arrayContaining(["alcohol_transferred_drums", "alcohol_transferred_litres"]),
+    )
+  })
+
+  it("no longer shows ginger yield or grind ratio", () => {
+    const keys = kpis.map((k) => k.key)
+    expect(keys).not.toContain("ginger_yield")
+    expect(keys).not.toContain("grind_ratio")
+    expect(columnsFor("Alcohol and Blending", "ginger_production_records")).toEqual(["finished_product_litres"])
+  })
+})
+
+describe("displayKpi (2026-11-25)", () => {
+  const conv = { drumLitres: 250 } as unknown as Parameters<typeof displayKpi>[3]
+  const concentrateAlcohol = DEPT_METRICS.Concentrate.kpis.find((k) => k.key === "alcohol_used")!
+
+  it("shows Concentrate alcohol in drums from the live litres-per-drum setting, litres beneath", () => {
+    expect(displayKpi(concentrateAlcohol, 3100, {}, conv)).toEqual({
+      value: 12.4,
+      unit: "drums",
+      equivalent: { value: 3100, unit: "litres" },
+    })
+  })
+  it("follows the setting rather than a constant", () => {
+    const d = displayKpi(concentrateAlcohol, 3100, {}, { drumLitres: 200 } as unknown as typeof conv)
+    expect(d.value).toBe(15.5)
+  })
+  it("falls back to the recorded unit when the factor is unusable, never Infinity", () => {
+    expect(displayKpi(concentrateAlcohol, 3100, {}, { drumLitres: 0 } as unknown as typeof conv)).toEqual({ value: 3100, unit: "litres" })
+  })
+  it("keeps an uncomputable value null", () => {
+    expect(displayKpi(concentrateAlcohol, null, {}, conv).value).toBeNull()
+  })
+  it("reads a summed equivalent column for the blending alcohol card", () => {
+    const k = DEPT_METRICS["Alcohol and Blending"].kpis.find((x) => x.key === "blending_alcohol")!
+    expect(displayKpi(k, 48, { alcohol_transferred_litres: 12000 }, conv)).toEqual({
+      value: 48,
+      unit: "drums",
+      equivalent: { value: 12000, unit: "litres" },
+    })
   })
 })

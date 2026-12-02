@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
     p_lines: dispatchLinesToSend(body.lines ?? []),
     p_waybill: body.waybillNumber?.trim() || null,
     p_remarks: body.remarks?.trim() || null,
+    p_details: body.details?.trim() || null,
   })
 
   if (error) {
@@ -93,7 +94,10 @@ export async function GET(request: NextRequest) {
   // Header list, the three aggregate views and the lines are separate queries:
   // the totals and breakdowns come from RPCs so they cover the whole window (not
   // just the limited page), while the log itself is the most recent `limit` loads.
-  const [listRes, totalsRes, vehicleRes, driverRes, destRes] = await Promise.all([
+  // `loadCount` is an exact count of loads in the WINDOW (head request, no rows
+  // sent), so the Loads figure stays right when the window — "All time" — holds
+  // more loads than the list's `limit`.
+  const [listRes, totalsRes, vehicleRes, driverRes, destRes, countRes] = await Promise.all([
     supabase
       .from("dispatches")
       .select("*")
@@ -106,6 +110,7 @@ export async function GET(request: NextRequest) {
     supabase.rpc("dispatch_breakdown", { p_from: from, p_to: to, p_dimension: "vehicle" }),
     supabase.rpc("dispatch_breakdown", { p_from: from, p_to: to, p_dimension: "driver" }),
     supabase.rpc("dispatch_breakdown", { p_from: from, p_to: to, p_dimension: "destination" }),
+    supabase.from("dispatches").select("id", { count: "exact", head: true }).gte("date", from).lte("date", to),
   ])
 
   if (listRes.error) {
@@ -141,6 +146,8 @@ export async function GET(request: NextRequest) {
     byDriver: numAgg(driverRes.data),
     byDestination: numAgg(destRes.data),
     dispatches,
+    // Falls back to the list length only if the count itself failed.
+    loadCount: countRes.count ?? dispatches.length,
     last_updated: new Date().toISOString(),
   })
 }

@@ -59,3 +59,29 @@ export function windowStart(toISO: string, days: number = DEFAULT_USAGE_WINDOW_D
   const [y, m, d] = toISO.split("-").map(Number)
   return new Date(Date.UTC(y, m - 1, d - (days - 1))).toISOString().slice(0, 10)
 }
+
+// ============================================================================
+// The date presets every movement and ledger screen offers: All time and This
+// month, beside the custom from/to range. The rolling 7/30/90-day presets were
+// retired (2026-11-25) — the business reads stock by calendar month. Declared once
+// so Dispatch, Product returns, Donations and the ledgers cannot drift apart.
+// ============================================================================
+
+/** First day of the calendar month `now` falls in (UTC), YYYY-MM-DD. */
+export function monthStart(now: Date = new Date()): string {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10)
+}
+
+export interface DatePreset {
+  label: string
+  /** The `from` selection this preset sets; `to` is always today. */
+  from: (now?: Date) => string
+}
+
+export const DATE_PRESETS: readonly DatePreset[] = [
+  { label: "All time", from: () => ALL_TIME },
+  { label: "This month", from: (now = new Date()) => monthStart(now) },
+]
+
+/** The preset the screens open on: the month in progress. */
+export const DEFAULT_PRESET_FROM = (now: Date = new Date()): string => monthStart(now)

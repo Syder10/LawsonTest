@@ -8,6 +8,7 @@ import {
   ArrowRight,
   CheckCircle2,
   FileText,
+  Gauge,
   Loader2,
   Package,
   RefreshCw,
@@ -15,30 +16,30 @@ import {
   Warehouse,
 } from "lucide-react"
 import { Card, CardHeader, EmptyState, Eyebrow, StatTile, StatusBadge } from "@/components/primitives"
-import { GroupBreakdown, ProductionTrend } from "./manager/charts"
+import { GroupBreakdown } from "./manager/charts"
+import { PeriodFilter, ProductionHistoryTrend, periodLabel } from "./manager/production-history"
 import { DayDetailDrawer } from "./manager/day-detail-drawer"
 import { fmt, fmt1 } from "./manager/viz"
-import type { OverviewReport } from "@/lib/domain/analytics-contract"
+import type { OverviewReport, ProductionHistoryReport } from "@/lib/domain/analytics-contract"
 import { burnLooksImplausible } from "@/lib/domain/stock-status"
 
 // ============================================================================
 // Manager landing — office style, beside the ERP sidebar.
 //
-// Navigation lives in the sidebar now (lib/domain/roles → manager), so this page
-// is the overview only: plain cards on the shared tokens, the same as the Stock
-// Office. What the business reads is unchanged from every previous version:
+// TWO REQUESTS, deliberately:
 //
-//   • the same request (/api/analytics/report, last 7 days) with the same
-//     request-sequence guard, the previous render held at reduced opacity while
-//     refetching, and the same loading / failed states;
-//   • the same four figures (produced, critical count, Bitters and Ginger on
-//     hand) from the same fields, and the same /day average;
-//   • the same "Needs attention" rule — red, yellow, or an implausible burn —
-//     and the same top-five cut, with StatusBadge carrying the level;
-//   • the same ProductionTrend → DayDetailDrawer drill-down.
+//   • /api/analytics/report, last 7 days — the stock side only: finished goods
+//     on hand and the "Needs attention" materials, whose burn rates are measured
+//     over that recent window. Widening it would average burn over the plant's
+//     whole history and hide a material being used fast right now.
+//   • /api/analytics/production?year=&month= — the production side: all-time
+//     cartons produced (with the product split and the average per day), and the
+//     trend and shift/group split for the chosen year or month. Summed in
+//     Postgres (migration 0016), so it stays correct however much history builds.
 //
-// GroupBreakdown shows more of the SAME report (byGroup / byShift), through the
-// component the manager already uses on /dashboard/production.
+// Each has its own request-sequence guard, so a slow response for an old
+// selection can never overwrite a newer one. The Year/Month filter drives only
+// the production request; nothing it does can move a stock alert.
 // ============================================================================
 
 const daysAgo = (n: number) => {
@@ -46,16 +47,30 @@ const daysAgo = (n: number) => {
   return d.toISOString().slice(0, 10)
 }
 
+/** "2026-04-01" → "1 Apr 2026" (UTC, no timezone drift). */
+const longDate = (iso: string) => {
+  const [y, m, d] = iso.split("-").map(Number)
+  return `${d} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${y}`
+}
+
 const PRINTABLE = [
   { href: "/dashboard/reports/matrix", Icon: Table2, title: "Department matrices", body: "Monthly production by day, group and shift." },
   { href: "/dashboard/stock/monthly-report", Icon: FileText, title: "Monthly stock report", body: "End-of-month stock reconciliation." },
 ] as const
 
+type Selection = { year: number; month: number | null } | null
+
 export function ManagerDashboard({ userName = null }: { userName?: string | null }) {
   const [report, setReport] = useState<OverviewReport | null>(null)
   const [loading, setLoading] = useState(true)
+  const [history, setHistory] = useState<ProductionHistoryReport | null>(null)
+  const [historyLoading, setHistoryLoading] = useState(true)
+  // null until the first response: the server picks the default year (the
+  // current one, or the latest with records) so the client holds no copy of it.
+  const [selection, setSelection] = useState<Selection>(null)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
   const requestRef = useRef(0)
+  const historyRef = useRef(0)
 
   const load = useCallback(async () => {
     const seq = ++requestRef.current
@@ -79,14 +94,46 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
     }
   }, [])
 
+  const loadHistory = useCallback(async (sel: Selection) => {
+    const seq = ++historyRef.current
+    setHistoryLoading(true)
+    try {
+      const params = new URLSearchParams()
+      if (sel) {
+        params.set("year", String(sel.year))
+        if (sel.month !== null) params.set("month", String(sel.month))
+      }
+      const res = await fetch(`/api/analytics/production?${params}`)
+      const data = res.ok ? ((await res.json()) as ProductionHistoryReport) : null
+      if (seq === historyRef.current) setHistory(data)
+    } catch {
+      if (seq === historyRef.current) setHistory(null)
+    } finally {
+      if (seq === historyRef.current) setHistoryLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    loadHistory(selection)
+  }, [loadHistory, selection])
+
+  const refresh = () => {
+    load()
+    loadHistory(selection)
+  }
+
+  // What the filter shows: the explicit choice, else what the server resolved.
+  const shown = selection ?? (history ? { year: history.period.year, month: history.period.month } : null)
 
   const criticalMaterials = report?.materials.filter((m) => m.level === "red") ?? []
   const attentionMaterials =
     report?.materials.filter((m) => m.level === "red" || m.level === "yellow" || burnLooksImplausible(m)) ?? []
   const criticalCount = criticalMaterials.length
+  const allTime = history?.allTime
 
   const containerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } }
   const itemVariants = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }
@@ -100,15 +147,13 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
           <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight mt-0.5">Operations Overview</h1>
           <p className="text-sm text-ink-secondary mt-1">
             {userName ? `Welcome back, ${userName}. ` : ""}Plant throughput, warehouse balances and inventory attention
-            items for the last 7 days.
+            items.
           </p>
           {report && (
             <p className="text-xs font-medium text-ink-muted mt-1 tnum flex items-center flex-wrap gap-x-1.5">
               <span>
                 Updated {new Date(report.last_updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
-              <span className="opacity-40" aria-hidden="true">·</span>
-              <span>Last 7 days</span>
               <span className="opacity-40" aria-hidden="true">·</span>
               {criticalCount > 0 ? (
                 <span className="text-critical-ink font-bold inline-flex items-center gap-1">
@@ -126,11 +171,15 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
         </div>
         <button
           type="button"
-          onClick={load}
-          disabled={loading}
+          onClick={refresh}
+          disabled={loading || historyLoading}
           className="h-11 px-4 flex items-center gap-2 rounded-xl bg-brand-solid text-brand-ink text-sm font-bold hover:bg-brand-solid-hover transition-colors disabled:opacity-60 active:scale-[0.97]"
         >
-          {loading ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="w-4 h-4" aria-hidden="true" />}
+          {loading || historyLoading ? (
+            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <RefreshCw className="w-4 h-4" aria-hidden="true" />
+          )}
           Refresh
         </button>
       </header>
@@ -139,14 +188,41 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
       <div className={loading && report ? "opacity-60 transition-opacity" : "transition-opacity"}>
         {report && (
           <motion.div variants={containerVariants} initial="hidden" animate="show" className="space-y-6">
-            {/* Key figures */}
-            <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Key figures. Produced and the average are ALL TIME — the Year/Month
+                filter below does not change them. */}
+            <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <StatTile
-                label="Produced (last 7 days)"
-                value={report.totals.production_cartons}
+                className="col-span-2 lg:col-span-1"
+                label="Produced (all time)"
+                value={allTime ? allTime.total : "—"}
                 unit="ctn"
-                sub={`${fmt1(report.totals.production_cartons / 7)}/day avg`}
+                sub={
+                  allTime ? (
+                    <span className="flex flex-col tnum">
+                      <span>Bitters {fmt(allTime.bitters)} ctn</span>
+                      <span>Ginger {fmt(allTime.ginger)} ctn</span>
+                    </span>
+                  ) : historyLoading ? (
+                    "loading…"
+                  ) : (
+                    "couldn’t load"
+                  )
+                }
                 icon={<Package className="w-5 h-5" />}
+                accent="brand"
+              />
+              <StatTile
+                label="Average per day"
+                value={allTime?.averagePerDay != null ? fmt1(allTime.averagePerDay) : "—"}
+                unit="ctn"
+                sub={
+                  allTime?.firstDate
+                    ? `${fmt(allTime.calendarDays)} days since ${longDate(allTime.firstDate)}`
+                    : allTime
+                      ? "nothing recorded yet"
+                      : undefined
+                }
+                icon={<Gauge className="w-5 h-5" />}
                 accent="brand"
               />
               <StatTile
@@ -175,19 +251,79 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
               />
             </motion.div>
 
-            {/* Trend + attention */}
-            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2">
-                <ProductionTrend data={report.byDay} onSelectDay={setSelectedDay} label="Daily Output (7 Days)" />
+            {/* Production — one Year/Month filter drives both charts. */}
+            <motion.section variants={itemVariants} aria-labelledby="production-heading" className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 id="production-heading" className="text-lg font-bold text-ink-primary">
+                    Production
+                  </h2>
+                  <p className="text-xs text-ink-muted">
+                    {shown ? periodLabel(shown) : "Loading…"} · cartons produced, by month or by day
+                  </p>
+                </div>
+                {shown && (
+                  <PeriodFilter
+                    years={history?.years ?? []}
+                    year={shown.year}
+                    month={shown.month}
+                    onChange={setSelection}
+                  />
+                )}
               </div>
 
-              <Card className="flex flex-col">
+              {history ? (
+                <div
+                  className={`grid grid-cols-1 lg:grid-cols-3 gap-5 ${historyLoading ? "opacity-60 transition-opacity" : "transition-opacity"}`}
+                >
+                  <div className="lg:col-span-2">
+                    <ProductionHistoryTrend
+                      report={history}
+                      onSelectMonth={(month) => setSelection({ year: history.period.year, month })}
+                      onSelectDay={setSelectedDay}
+                      onBackToYear={() => setSelection({ year: history.period.year, month: null })}
+                    />
+                  </div>
+                  <GroupBreakdown
+                    data={history.byGroup}
+                    shiftData={history.byShift}
+                    label={`Cartons produced · ${periodLabel(history.period)}`}
+                  />
+                </div>
+              ) : historyLoading ? (
+                <Card>
+                  <div className="flex items-center justify-center py-16 text-ink-muted">
+                    <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+                    <span className="sr-only">Loading production</span>
+                  </div>
+                </Card>
+              ) : (
+                <Card>
+                  <EmptyState
+                    title="Couldn’t load production"
+                    description="The request failed. Check your connection and try again."
+                    action={
+                      <button
+                        onClick={() => loadHistory(selection)}
+                        className="h-11 px-4 rounded-xl bg-brand-solid text-brand-ink text-sm font-bold active:scale-[0.97]"
+                      >
+                        Retry
+                      </button>
+                    }
+                  />
+                </Card>
+              )}
+            </motion.section>
+
+            {/* Stock attention + printable reports */}
+            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <Card className="flex flex-col lg:col-span-2">
                 <CardHeader
                   title="Needs attention"
                   hint={
                     attentionMaterials.length > 0
-                      ? `${attentionMaterials.length} material${attentionMaterials.length > 1 ? "s" : ""} flagged`
-                      : "Stock health"
+                      ? `${attentionMaterials.length} material${attentionMaterials.length > 1 ? "s" : ""} flagged · usage over the last 7 days`
+                      : "Stock health · usage over the last 7 days"
                   }
                 />
                 <div className="p-4 pt-3 flex-1 flex flex-col justify-between gap-3">
@@ -226,13 +362,6 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
                   </Link>
                 </div>
               </Card>
-            </motion.div>
-
-            {/* Output by group + printable reports */}
-            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2">
-                <GroupBreakdown data={report.byGroup} shiftData={report.byShift} label="Cartons produced" />
-              </div>
               <Card>
                 <CardHeader title="Printable reports" />
                 <ul className="divide-y divide-hairline">

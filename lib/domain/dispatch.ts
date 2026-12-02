@@ -1,10 +1,15 @@
 import type { DispatchRow, Product, Shift } from "@/lib/db/types"
 import { PRODUCTS } from "@/lib/domain/record-types"
 
-/** Confirmed dispatch branches, in the user's display order (2026-10-22). */
+/**
+ * Confirmed dispatch destinations, in the user's display order (2026-10-22), plus
+ * Float (2026-11-25): stock issued to a float, which is not a branch but has its
+ * own column on the Daily Distribution Analysis. Mirrored by the SQL check
+ * `dispatches_destination_branch_check` (0017).
+ */
 export const DISPATCH_BRANCHES = [
   "Head Office", "Accra", "Bolgatanga", "Cape Coast", "Ho & Togo",
-  "Koforidua", "Takoradi", "Tarkwa", "Techiman", "Wa",
+  "Koforidua", "Takoradi", "Tarkwa", "Techiman", "Wa", "Float",
 ] as const
 export type DispatchBranch = (typeof DISPATCH_BRANCHES)[number]
 export const isDispatchBranch = (value: string): value is DispatchBranch =>
@@ -39,6 +44,8 @@ export interface DispatchDetail {
   waybillNumber: string | null
   releasedBy: string | null
   remarks: string | null
+  /** Who the load was for (customer / float team), as written on the form. */
+  details: string | null
   /** Cartons per product. A product absent from the load is absent here, not zero. */
   lines: { product: Product; cartons: number }[]
   /** Total cartons across every line — the figure a load is judged by. */
@@ -59,8 +66,16 @@ export interface DispatchInput {
   destination: string
   waybillNumber?: string | null
   remarks?: string | null
+  /** Who the load was for — a customer or float team. Optional (0018). */
+  details?: string | null
   lines: DispatchLineInput[]
 }
+
+/**
+ * Longest Details text a dispatch accepts. A technical cap, mirrored by the SQL
+ * check on dispatches.details (0018) — not a business figure.
+ */
+export const DISPATCH_DETAILS_MAX = 300
 
 /** The dimensions the dispatch log can be grouped by. Mirrors the SQL whitelist. */
 export const BREAKDOWN_DIMENSIONS = ["vehicle", "driver", "destination"] as const
@@ -133,6 +148,9 @@ export function validateDispatch(input: Partial<DispatchInput>): DispatchValidat
   }
   if (typeof input.destination === "string" && input.destination.trim() && !isDispatchBranch(input.destination)) {
     errors.destination = "Choose one of the listed branches."
+  }
+  if (typeof input.details === "string" && input.details.trim().length > DISPATCH_DETAILS_MAX) {
+    errors.details = `Keep the details to ${DISPATCH_DETAILS_MAX} characters or fewer.`
   }
 
   // FR-13: a dispatch of nothing is a data-entry accident, so at least one line must
@@ -230,6 +248,7 @@ export function toDispatchDetail(
     waybillNumber: row.waybill_number,
     releasedBy: row.released_by,
     remarks: row.remarks,
+    details: row.details ?? null,
     // Sorted by PRODUCTS order so a load reads the same way on every screen.
     lines: PRODUCTS.filter((p) => lines.some((l) => l.product === p)).map(
       (p) => lines.find((l) => l.product === p)!,

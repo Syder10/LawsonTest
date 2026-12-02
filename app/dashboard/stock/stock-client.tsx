@@ -8,12 +8,9 @@ import {
   Loader2,
   AlertCircle,
   AlertTriangle,
-  PackageCheck,
   Send,
   ClipboardCheck,
   Truck,
-  FileText,
-  Factory,
   RotateCcw,
   Calendar,
   Gift,
@@ -29,7 +26,7 @@ import { fmt, fmt1, shortDay } from "@/components/features/dashboard/manager/viz
 import { MIN_SAMPLE_DAYS, burnLooksImplausible, byUrgency } from "@/lib/domain/stock-status"
 import type { ProcurementMaterialStatus } from "@/lib/domain/stock-status"
 import { ALL_TIME, isAllTime, requestFrom, ALL_TIME_LABEL } from "@/lib/domain/date-window"
-import type { ProducedDay, ProducedTotals } from "@/lib/domain/production"
+import { monthWindow } from "@/lib/domain/period"
 import type { DispatchBreakdownRow, DispatchTotal } from "@/lib/domain/dispatch"
 import type { Product } from "@/lib/db/types"
 import {
@@ -62,9 +59,6 @@ interface Receipt {
 interface Report {
   filters: { from: string; to: string }
   materials: MaterialRow[]
-  finishedGoods: { bitters: number; ginger: number }
-  produced: ProducedTotals
-  producedByDay: ProducedDay[]
   receipts: Receipt[]
   thresholds: { redDays: number; amberDays: number }
   last_updated: string
@@ -94,13 +88,12 @@ interface StockCount {
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
 
+// All time and This month only, plus the custom range (2026-11-25). The month
+// start comes from lib/domain/period so it matches the monthly stock report.
 const PRESETS = [
   { label: "All Time", from: () => ALL_TIME },
-  { label: "Last 7 Days", from: () => daysAgo(6) },
-  { label: "Last 30 Days", from: () => daysAgo(29) },
-  { label: "Last 90 Days", from: () => daysAgo(89) },
+  { label: "This Month", from: () => monthWindow(new Date()).start },
 ]
 
 const MAT_LABEL: Record<string, string> = {
@@ -113,7 +106,9 @@ const MAT_LABEL: Record<string, string> = {
   gloves: "Gloves",
 }
 
-type StockTab = "materials" | "production" | "dispatch" | "receipts" | "counts"
+// Finished goods & production were removed from this page (2026-11-25): it is the
+// stock and material view; production lives on the manager's Production analysis.
+type StockTab = "materials" | "dispatch" | "receipts" | "counts"
 
 export function StockClient({ canWrite }: { canWrite: boolean }) {
   const [from, setFrom] = useState(ALL_TIME)
@@ -200,11 +195,6 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
       ? `${shortDay(data.filters.from)} – ${shortDay(data.filters.to)}`
       : ""
 
-  const producedRows = useMemo(
-    () => (data ? [...data.producedByDay].reverse() : []),
-    [data],
-  )
-
   const dispatchedOf = (p: Product) => dispatch?.totals.find((t) => t.product === p)?.cartons ?? 0
   const dispatchedTotal = (dispatch?.totals ?? []).reduce((s, t) => s + t.cartons, 0)
 
@@ -221,16 +211,6 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
             <span className="text-[11px] font-medium text-ink-muted">{m.breakdown}</span>
           )}
         </div>
-      ),
-    },
-    {
-      key: "group",
-      header: "Classification",
-      hideOnMobile: true,
-      cell: (m) => (
-        <Chip tone={m.group === "procurement" ? "brand" : "neutral"}>
-          {m.group === "procurement" ? "Procurement" : "Production"}
-        </Chip>
       ),
     },
     {
@@ -320,36 +300,6 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
       },
     })
   }
-
-  const producedColumns: Column<ProducedDay>[] = [
-    {
-      key: "date",
-      header: "Production Date",
-      primary: true,
-      cell: (d) => <span className="font-semibold text-ink-primary whitespace-nowrap">{shortDay(d.date)}</span>,
-    },
-    {
-      key: "bitters",
-      header: "Bitters (ctn)",
-      align: "right",
-      numeric: true,
-      cell: (d) => fmt(d.bitters),
-    },
-    {
-      key: "ginger",
-      header: "Ginger (ctn)",
-      align: "right",
-      numeric: true,
-      cell: (d) => fmt(d.ginger),
-    },
-    {
-      key: "total",
-      header: "Total Cartons",
-      align: "right",
-      numeric: true,
-      cell: (d) => <span className="font-bold text-ink-primary">{fmt(d.total)}</span>,
-    },
-  ]
 
   const receiptColumns: Column<Receipt>[] = [
     {
@@ -466,8 +416,8 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
       {/* Top Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <PageHeader
-          title="Stock Management & Ledger"
-          description="Complete inventory, raw materials burn rates, daily production output, and physical reconciliations."
+          title="Stock and Material Level"
+          description="Material balances, burn rates and days of cover, receipts and issues, and physical counts."
         />
 
         <div className="flex flex-wrap items-center gap-2">
@@ -527,12 +477,6 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
           className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-brand-primary hover:text-ink-primary transition-colors"
         >
           <Gift className="h-3.5 w-3.5" /> Donations & Samples
-        </Link>
-        <Link
-          href="/dashboard/stock/invoices"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-brand-primary hover:text-ink-primary transition-colors"
-        >
-          <FileText className="h-3.5 w-3.5" /> Supplier Invoices
         </Link>
       </div>
 
@@ -604,21 +548,7 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
       {data && (
         <div className="space-y-6">
           {/* Key Metric Tiles */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatTile
-              label="Bitters — Finished"
-              value={data.finishedGoods.bitters}
-              unit="ctn"
-              icon={<PackageCheck className="h-5 w-5" />}
-              accent="bitters"
-            />
-            <StatTile
-              label="Ginger — Finished"
-              value={data.finishedGoods.ginger}
-              unit="ctn"
-              icon={<PackageCheck className="h-5 w-5" />}
-              accent="ginger"
-            />
+          <div className="grid grid-cols-2 gap-3">
             <StatTile
               label="Restock Now"
               value={criticalCount}
@@ -652,27 +582,6 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
                   {sortedMaterials.length}
                 </span>
                 {activeTab === "materials" && (
-                  <motion.div
-                    layoutId="activeStockTab"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary"
-                  />
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab("production")}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-bold transition-colors ${
-                  activeTab === "production"
-                    ? "text-brand-primary"
-                    : "text-ink-secondary hover:text-ink-primary"
-                }`}
-              >
-                <Factory className="h-4 w-4" />
-                Finished Goods & Production
-                <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs text-ink-muted">
-                  {fmt(data.produced.total)} ctn
-                </span>
-                {activeTab === "production" && (
                   <motion.div
                     layoutId="activeStockTab"
                     className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary"
@@ -833,51 +742,6 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
                       }
                     />
                   </div>
-                </Card>
-              </motion.div>
-            )}
-
-            {activeTab === "production" && (
-              <motion.div
-                key="production"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <StatTile
-                    label="Bitters Produced"
-                    value={data.produced.bitters}
-                    unit="ctn"
-                    icon={<Factory className="h-5 w-5" />}
-                    accent="bitters"
-                  />
-                  <StatTile
-                    label="Ginger Produced"
-                    value={data.produced.ginger}
-                    unit="ctn"
-                    icon={<Factory className="h-5 w-5" />}
-                    accent="ginger"
-                  />
-                  <StatTile
-                    label="Total Plant Production"
-                    value={data.produced.total}
-                    unit="ctn"
-                    icon={<Factory className="h-5 w-5" />}
-                    accent="brand"
-                  />
-                </div>
-
-                <Card>
-                  <CardHeader title="Daily Production Runs" hint={windowLabel} />
-                  <DataTable
-                    columns={producedColumns}
-                    rows={producedRows}
-                    rowKey={(d) => d.date}
-                    empty={<EmptyState compact title="No production logged in this date range" />}
-                  />
                 </Card>
               </motion.div>
             )}

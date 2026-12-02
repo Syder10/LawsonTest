@@ -6,6 +6,7 @@ import { AlertCircle, Download, Gift, Loader2, Plus, RefreshCw } from "lucide-re
 import { shortDay } from "@/components/features/dashboard/manager/viz"
 import type { DonationDetail, DonationTotal } from "@/lib/domain/donations"
 import type { Product } from "@/lib/db/types"
+import { DATE_PRESETS, DEFAULT_PRESET_FROM, requestFrom } from "@/lib/domain/date-window"
 import {
   Card,
   Chip,
@@ -20,16 +21,12 @@ interface DonationsReport {
   filters: { from: string; to: string }
   totals: DonationTotal[]
   donations: DonationDetail[]
+  /** Exact donations in the whole window; `donations` is only the most recent page. */
+  donationCount: number
   last_updated: string
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
-const PRESETS = [
-  { label: "7d", from: () => daysAgo(6) },
-  { label: "30d", from: () => daysAgo(29) },
-  { label: "90d", from: () => daysAgo(89) },
-]
 const fmt = (n: number) => n.toLocaleString()
 
 function toCsv(rows: DonationDetail[]): string {
@@ -54,7 +51,7 @@ function toCsv(rows: DonationDetail[]): string {
 }
 
 export function DonationsClient({ canWrite }: { canWrite: boolean }) {
-  const [from, setFrom] = useState(daysAgo(29))
+  const [from, setFrom] = useState(() => DEFAULT_PRESET_FROM())
   const [to, setTo] = useState(iso(new Date()))
   const [data, setData] = useState<DonationsReport | null>(null)
   const [loading, setLoading] = useState(true)
@@ -64,7 +61,7 @@ export function DonationsClient({ canWrite }: { canWrite: boolean }) {
     setLoading(true)
     setError(false)
     try {
-      const res = await fetch(`/api/donations?from=${from}&to=${to}`)
+      const res = await fetch(`/api/donations?from=${requestFrom(from)}&to=${to}`)
       if (!res.ok) throw new Error()
       setData(await res.json())
     } catch {
@@ -87,7 +84,11 @@ export function DonationsClient({ canWrite }: { canWrite: boolean }) {
     URL.revokeObjectURL(url)
   }
 
-  const grandTotal = data ? data.donations.reduce((sum, r) => sum + r.cartons, 0) : 0
+  // Window-wide figures from the API, not the list: the list holds only the most
+  // recent `limit` donations, and "All time" can hold more.
+  const grandTotal = (data?.totals ?? []).reduce((sum, t) => sum + t.cartons, 0)
+  const donationCountShown = data?.donationCount ?? 0
+  const listTruncated = !!data && donationCountShown > data.donations.length
   const cartonsOf = (p: Product) => data?.totals.find((t) => t.product === p)?.cartons ?? 0
 
   const columns: Column<DonationDetail>[] = [
@@ -138,7 +139,7 @@ export function DonationsClient({ canWrite }: { canWrite: boolean }) {
     <div className="space-y-5 animate-fade-in-up">
       <PageHeader
         title="Product Donations & Samples"
-        description={data ? `${data.donations.length} records · ${fmt(grandTotal)} cartons disbursed` : "Promotional and CSR finished goods outflows"}
+        description={data ? `${fmt(donationCountShown)} records · ${fmt(grandTotal)} cartons disbursed${listTruncated ? ` · latest ${fmt(data.donations.length)} listed` : ""}` : "Promotional and CSR finished goods outflows"}
         actions={
           <>
             {canWrite && (
@@ -170,7 +171,7 @@ export function DonationsClient({ canWrite }: { canWrite: boolean }) {
 
       <div className="bg-surface-card rounded-2xl border border-hairline p-3 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 mr-1">
-          {PRESETS.map((p) => {
+          {DATE_PRESETS.map((p) => {
             const active = p.from() === from && to === iso(new Date())
             return (
               <button
@@ -225,7 +226,7 @@ export function DonationsClient({ canWrite }: { canWrite: boolean }) {
         />
         <StatTile
           label="Donation entries"
-          value={data ? data.donations.length : "—"}
+          value={data ? donationCountShown : "—"}
           unit="rows"
           accent="neutral"
         />

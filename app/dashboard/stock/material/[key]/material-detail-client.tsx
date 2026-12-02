@@ -7,7 +7,7 @@ import { ArrowLeft, ClipboardCheck, PackageCheck } from "lucide-react"
 import { fmt, shortDay } from "@/components/features/dashboard/manager/viz"
 import type { StockMaterialDescriptor } from "@/lib/domain/stock-materials"
 import type { CountEntry, LedgerEntry, MaterialDetail, SourceRecord } from "@/lib/domain/material-detail"
-import { ALL_TIME, isAllTime, ALL_TIME_LABEL } from "@/lib/domain/date-window"
+import { DATE_PRESETS, isAllTime, ALL_TIME_LABEL } from "@/lib/domain/date-window"
 import {
   Card,
   CardHeader,
@@ -21,13 +21,6 @@ import {
 import { ReconcileModal, ledgerTargetForKey, type ReconcileTarget } from "@/components/features/stock/reconcile-modal"
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
-const PRESETS = [
-  { label: "7d", from: () => daysAgo(6) },
-  { label: "30d", from: () => daysAgo(29) },
-  { label: "90d", from: () => daysAgo(89) },
-  { label: "All time", from: () => ALL_TIME },
-]
 const numOrDash = (v: number | null) => (v === null ? "—" : fmt(v))
 
 // One material's dated history over a window. The date range lives in the URL so the
@@ -40,7 +33,7 @@ export function MaterialDetailClient({
   to,
   canWrite,
   backHref = "/dashboard/stock",
-  backLabel = "Stock levels",
+  backLabel = "Stock and Material Level",
 }: {
   descriptor: StockMaterialDescriptor
   detail: MaterialDetail
@@ -154,7 +147,7 @@ export function MaterialDetailClient({
 
       <div className="bg-surface-card rounded-2xl border border-hairline p-3 flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1 mr-1">
-          {PRESETS.map((p) => {
+          {DATE_PRESETS.map((p) => {
             const active = p.from() === from && to === iso(new Date())
             return (
               <button
