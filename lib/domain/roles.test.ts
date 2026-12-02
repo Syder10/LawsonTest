@@ -12,6 +12,7 @@ import {
   activeNavHref,
   sideNavFor,
   canSeeDistribution,
+  canSeeStockMovements,
   STOCK_READ_ROLES,
   STOCK_WRITE_ROLES,
   canSeeHerbs,
@@ -418,5 +419,30 @@ describe("Daily Distribution Analysis access (2026-11-25)", () => {
       (sideNavFor(role) ?? []).some((s) => s.items.some((i) => i.href === "/dashboard/stock/distribution"))
     expect(has("stock")).toBe(true)
     for (const role of ["procurement", "manager", "admin", "supervisor", "qc_manager"]) expect(has(role)).toBe(false)
+  })
+})
+
+describe("stock movements and the monthly stock report (2026-12-02)", () => {
+  const MOVEMENT_HREFS = [
+    "/dashboard/stock/dispatch",
+    "/dashboard/stock/returns",
+    "/dashboard/stock/donations",
+    "/dashboard/stock/monthly-report",
+  ]
+  const hrefs = (role: string) => (sideNavFor(role) ?? []).flatMap((s) => s.items.map((i) => i.href))
+
+  it("are for the stock office and the manager, not procurement", () => {
+    expect(canSeeStockMovements("stock")).toBe(true)
+    expect(canSeeStockMovements("manager")).toBe(true)
+    expect(canSeeStockMovements("procurement")).toBe(false)
+  })
+
+  it("are absent from the procurement sidebar, which keeps stock and its own report", () => {
+    for (const h of MOVEMENT_HREFS) expect(hrefs("procurement"), h).not.toContain(h)
+    expect(hrefs("procurement")).toEqual(["/dashboard", "/dashboard/stock", "/dashboard/stock/procurement-report", "/dashboard/profile"])
+  })
+
+  it("stay in the stock and manager sidebars", () => {
+    for (const role of ["stock", "manager"]) for (const h of MOVEMENT_HREFS) expect(hrefs(role), `${role} ${h}`).toContain(h)
   })
 })

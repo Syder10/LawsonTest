@@ -9,6 +9,7 @@ import {
   stampBoxesAndPieces,
   statusWithDays,
   suggestActions,
+  dashboardActions,
   urgencyForText,
   urgencySegments,
 } from "./procurement-report"
@@ -212,5 +213,45 @@ describe("report-document helpers", () => {
   it("spells the house header once", () => {
     expect(documentHeaderText("Procurement and Stock Department")).toBe("LAWSON LLC – PROCUREMENT AND STOCK DEPARTMENT")
     expect(formatReportMonth(2026, 11)).toBe("November 2026")
+  })
+})
+
+describe("dashboardActions (procurement dashboard, 2026-12-02)", () => {
+  const ppe = (key: string, label: string, over: Partial<Parameters<typeof sampleRow>[0]> = {}) =>
+    sampleRow({ key, label, group: "procurement", ...over })
+
+  it("keeps every printed-report action, unmarked, and in the same order", () => {
+    const report = suggestActions(splitReportSections(SAMPLE_MATERIALS))
+    const dash = dashboardActions(SAMPLE_MATERIALS).filter((a) => !a.ppe)
+    expect(dash.map((a) => a.text)).toEqual(report.map((a) => a.text))
+  })
+
+  it("adds a stocked-out or critical PPE item as 'procure immediately', marked PPE", () => {
+    const rows = [
+      ...SAMPLE_MATERIALS,
+      ppe("nose_mask", "Nose Masks", { remaining: 0, operatingDaysLeft: 0, level: "red" }),
+      ppe("gloves", "Gloves", { remaining: 5, operatingDaysLeft: 2, level: "red" }),
+    ]
+    const added = dashboardActions(rows).filter((a) => a.ppe)
+    expect(added.map((a) => [a.text, a.urgency])).toEqual([
+      ["Procure Nose Masks immediately.", "immediate"],
+      ["Procure Gloves immediately.", "immediate"],
+    ])
+  })
+
+  it("adds a Monitor PPE item as an order-ahead line, and nothing for adequate PPE", () => {
+    const rows = [
+      ppe("hair_net", "Hair Nets", { operatingDaysLeft: 9, level: "yellow" }),
+      ppe("gloves", "Gloves", { operatingDaysLeft: 40 }),
+    ]
+    expect(dashboardActions(rows).filter((a) => a.ppe).map((a) => a.text)).toEqual([
+      "Monitor Hair Nets stock and place replenishment orders in advance.",
+    ])
+  })
+
+  it("puts every immediate line before every order-ahead line", () => {
+    const rows = [...SAMPLE_MATERIALS, ppe("nose_mask", "Nose Masks", { remaining: 0, operatingDaysLeft: 0, level: "red" })]
+    const ranks = dashboardActions(rows).map((a) => ({ immediate: 0, advance: 1, routine: 2 })[a.urgency])
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b))
   })
 })

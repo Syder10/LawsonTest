@@ -110,7 +110,14 @@ const MAT_LABEL: Record<string, string> = {
 // stock and material view; production lives on the manager's Production analysis.
 type StockTab = "materials" | "dispatch" | "receipts" | "counts"
 
-export function StockClient({ canWrite }: { canWrite: boolean }) {
+export function StockClient({
+  canWrite,
+  showMovements = true,
+}: {
+  canWrite: boolean
+  /** Movement links and the dispatches tab (canSeeStockMovements — not procurement). */
+  showMovements?: boolean
+}) {
   const [from, setFrom] = useState(ALL_TIME)
   const [to, setTo] = useState(iso(new Date()))
   const [data, setData] = useState<Report | null>(null)
@@ -152,13 +159,13 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
       if (!res.ok) throw new Error()
       setData(await res.json())
       loadCounts()
-      loadDispatch()
+      if (showMovements) loadDispatch()
     } catch {
       setError(true)
     } finally {
       setLoading(false)
     }
-  }, [from, to, loadCounts, loadDispatch])
+  }, [from, to, loadCounts, loadDispatch, showMovements])
 
   useEffect(() => {
     load()
@@ -451,7 +458,9 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
         </div>
       </div>
 
-      {/* Quick Navigation Strip to Sibling Stock Operations */}
+      {/* Quick Navigation Strip to Sibling Stock Operations — movements and the
+          monthly report, so not for procurement (canSeeStockMovements). */}
+      {showMovements && (
       <div className="flex flex-wrap items-center gap-2 border-y border-border-subtle py-3">
         <span className="text-xs font-semibold text-ink-muted mr-1">Workflows:</span>
         <Link
@@ -479,6 +488,7 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
           <Gift className="h-3.5 w-3.5" /> Donations & Samples
         </Link>
       </div>
+      )}
 
       {/* Date Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface-card p-3 shadow-sm">
@@ -589,6 +599,7 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
                 )}
               </button>
 
+              {showMovements && (
               <button
                 onClick={() => setActiveTab("dispatch")}
                 className={`relative flex items-center gap-2 px-4 py-3 text-sm font-bold transition-colors ${
@@ -609,6 +620,7 @@ export function StockClient({ canWrite }: { canWrite: boolean }) {
                   />
                 )}
               </button>
+              )}
 
               <button
                 onClick={() => setActiveTab("receipts")}

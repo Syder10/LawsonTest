@@ -22,7 +22,7 @@ export default async function DashboardPage() {
 
     if (role === "admin")        return <AdminDashboard />
     if (role === "manager")      return <ManagerDashboard userName={profile.full_name} />
-    if (role === "procurement")  return <ProcurementDashboard />
+    if (role === "procurement")  return <ProcurementDashboard userName={profile.full_name} />
     if (role === "stock")        return <StockDashboard userName={profile.full_name} />
     if (role === "qc_officer")   return <QcDashboardClient isManager={false} />
     if (role === "qc_manager")   return <QcDashboardClient isManager={true} />

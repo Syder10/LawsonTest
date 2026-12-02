@@ -208,6 +208,41 @@ export function suggestActions(sections: ReportSections): ReportAction[] {
   return actions.sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency])
 }
 
+/** A dashboard action: the report's, or a PPE line the printed report leaves out. */
+export interface DashboardAction extends ReportAction {
+  /** True for hair nets / nose masks / gloves — bought by procurement, not in the printed report. */
+  ppe: boolean
+}
+
+/**
+ * The procurement DASHBOARD's priority actions: the printed report's actions
+ * (suggestActions), plus PPE.
+ *
+ * The printed report leaves PPE out, as its paper template did, because PPE is
+ * issued to staff rather than used in production. But procurement still BUYS it,
+ * and a dashboard whose "Buy now" count includes a stocked-out nose mask while its
+ * action list says nothing about it would contradict itself. So urgent PPE gets
+ * "Procure … immediately." and Monitor PPE gets the order-ahead line, worded
+ * exactly as the report words every other material, and marked `ppe`.
+ */
+export function dashboardActions(rows: ProcurementMaterialStatus[]): DashboardAction[] {
+  const ppe = rows.filter((m) => PPE_KEYS.has(m.key)).sort(byUrgencyThenDays)
+  const actions: DashboardAction[] = [
+    ...suggestActions(splitReportSections(rows)).map((a) => ({ ...a, ppe: false })),
+    ...ppe.filter((m) => isUrgent(reportStatus(m))).map((m) => ({ ...procureNow(m), ppe: true })),
+    ...ppe
+      .filter((m) => reportStatus(m) === "Monitor")
+      .map((m) => ({
+        id: `monitor-${m.key}`,
+        text: `Monitor ${m.label} stock and place replenishment orders in advance.`,
+        urgency: "advance" as const,
+        ppe: true,
+      })),
+  ]
+  // Stable sort: urgency first, and within an urgency the report's own order.
+  return actions.sort((a, b) => URGENCY_RANK[a.urgency] - URGENCY_RANK[b.urgency])
+}
+
 const URGENT_WORD = /\bimmediately\b/i
 
 /**

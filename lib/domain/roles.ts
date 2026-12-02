@@ -62,6 +62,18 @@ export const DISTRIBUTION_ROLES: UserRole[] = ["stock"]
 export const canSeeDistribution = (role: string): boolean =>
   (DISTRIBUTION_ROLES as string[]).includes(role)
 
+/**
+ * Stock MOVEMENTS (dispatch, product returns, donations) and the monthly stock
+ * report are for the stock office, which records them, and the manager. The
+ * procurement department reads material stock to decide what to buy and does not
+ * need them (business decision, 2026-12-02): they are left out of its sidebar,
+ * its dashboard and the Stock and Material Level page. Presentation only — the
+ * pages themselves stay readable by every stock reader, like every nav rule here.
+ */
+export const STOCK_MOVEMENT_ROLES: UserRole[] = ["stock", "manager"]
+export const canSeeStockMovements = (role: string): boolean =>
+  (STOCK_MOVEMENT_ROLES as string[]).includes(role)
+
 /** The one department whose record type writes herb stock. Mirrors 0015's can_read_herbs(). */
 export const HERB_DEPARTMENT = "Concentrate"
 
@@ -298,12 +310,12 @@ const SIDE_NAV_BY_ROLE: Partial<Record<UserRole, SideNavSection[]>> = {
     section("Reports", ["distribution", "monthly-report"]),
     ACCOUNT,
   ],
-  // Read-only: no Receive & issue, which only the stock role may record.
+  // Read-only, and no movements or monthly stock report (canSeeStockMovements):
+  // procurement reads material stock and its own report.
   procurement: [
     section("Overview", ["home"]),
     section("Inventory", INVENTORY),
-    section("Movements", VIEW_MOVEMENTS),
-    section("Reports", ["monthly-report", "procurement-report"]),
+    section("Reports", ["procurement-report"]),
     ACCOUNT,
   ],
   manager: [
