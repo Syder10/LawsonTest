@@ -48,6 +48,7 @@ const ICON: Record<SideNavKey, typeof Warehouse> = {
   "monthly-report": FileText,
   "procurement-report": ClipboardList,
   distribution: Sheet,
+  "packaging-analysis": Factory,
   "qc-new": FlaskConical,
   "qc-history": ListChecks,
   "qc-standards": ShieldCheck,

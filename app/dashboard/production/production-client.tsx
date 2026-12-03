@@ -61,13 +61,22 @@ const itemVariants = {
   show: { opacity: 1, y: 0, transition: { duration: 0.25 } },
 }
 
-export function ProductionClient() {
+/**
+ * `lockedDepartment`: the stock office's Packaging analysis (analysisScopeFor). The
+ * department is pinned whatever the URL says, the department tabs and the export
+ * link are hidden, and the API enforces the same scope on every request.
+ */
+export function ProductionClient({ lockedDepartment }: { lockedDepartment?: string } = {}) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const pin = useCallback(
+    (f: Filters): Filters => (lockedDepartment ? { ...f, department: lockedDepartment } : f),
+    [lockedDepartment],
+  )
 
   // Phase 4: URL-saved state with validated query string values
-  const [filters, setFilters] = useState<Filters>(() => parseManagerFiltersFromParams(searchParams))
+  const [filters, setFilters] = useState<Filters>(() => pin(parseManagerFiltersFromParams(searchParams)))
   const [report, setReport] = useState<AnalyticsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
@@ -76,7 +85,7 @@ export function ProductionClient() {
 
   // Sync state from URL when navigating back/forward
   useEffect(() => {
-    const fromUrl = parseManagerFiltersFromParams(searchParams)
+    const fromUrl = pin(parseManagerFiltersFromParams(searchParams))
     setFilters((current) => {
       if (
         current.from !== fromUrl.from ||
@@ -89,17 +98,18 @@ export function ProductionClient() {
       }
       return current
     })
-  }, [searchParams])
+  }, [searchParams, pin])
 
   // Synchronise state changes to the URL with router.replace
   const handleFilterChange = useCallback(
-    (newFilters: Filters) => {
+    (requested: Filters) => {
+      const newFilters = pin(requested)
       setFilters(newFilters)
       const params = filtersToSearchParams(newFilters)
       const qs = params.toString()
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
     },
-    [pathname, router],
+    [pathname, router, pin],
   )
 
   const load = useCallback(async () => {
@@ -172,7 +182,10 @@ export function ProductionClient() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {/* Phase 5 dynamic export button */}
+          {/* Phase 5 dynamic export button. Hidden on the stock office's locked view:
+              the records export returns only the caller's own submissions for a
+              non-manager, so it would download an empty file. */}
+          {!lockedDepartment && (
           <a
             href={exportInfo.url}
             download
@@ -181,6 +194,7 @@ export function ProductionClient() {
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{exportInfo.label}</span>
           </a>
+          )}
           <button
             onClick={load}
             disabled={loading}
@@ -197,7 +211,7 @@ export function ProductionClient() {
       </motion.header>
 
       {/* Phase 3: Sticky filter bar with department tabs & phone collapse */}
-      <FilterBar filters={filters} onChange={handleFilterChange} />
+      <FilterBar filters={filters} onChange={handleFilterChange} lockedDepartment={lockedDepartment} />
 
       {/* Main Content Area with Framer Motion Transitions */}
       <div className={loading && report ? "opacity-60 transition-opacity" : "transition-opacity"}>

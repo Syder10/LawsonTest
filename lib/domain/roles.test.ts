@@ -13,6 +13,8 @@ import {
   sideNavFor,
   canSeeDistribution,
   canSeeStockMovements,
+  analysisScopeFor,
+  STOCK_ANALYSIS_DEPARTMENT,
   STOCK_READ_ROLES,
   STOCK_WRITE_ROLES,
   canSeeHerbs,
@@ -444,5 +446,26 @@ describe("stock movements and the monthly stock report (2026-12-02)", () => {
 
   it("stay in the stock and manager sidebars", () => {
     for (const role of ["stock", "manager"]) for (const h of MOVEMENT_HREFS) expect(hrefs(role), `${role} ${h}`).toContain(h)
+  })
+})
+
+describe("production analysis scope (2026-12-03)", () => {
+  it("gives the manager every department and the stock office Packaging only", () => {
+    expect(analysisScopeFor("manager")).toBe("all")
+    expect(analysisScopeFor("stock")).toBe("Packaging")
+    for (const role of ["procurement", "admin", "supervisor", "qc_officer", "qc_manager"]) expect(analysisScopeFor(role)).toBeNull()
+  })
+  it("puts Packaging analysis in the stock sidebar only", () => {
+    const has = (role: string) =>
+      (sideNavFor(role) ?? []).some((s) => s.items.some((i) => i.href === "/dashboard/stock/packaging"))
+    expect(has("stock")).toBe(true)
+    for (const role of ["procurement", "manager", "qc_manager"]) expect(has(role)).toBe(false)
+  })
+})
+
+describe("stock office no-work read (0019)", () => {
+  it("names the same department as the app's analysis scope", () => {
+    const migration = readFileSync(join(process.cwd(), "supabase/migrations/0019_stock_reads_packaging_no_work.sql"), "utf8")
+    expect(migration).toContain(`department = '${STOCK_ANALYSIS_DEPARTMENT}'`)
   })
 })

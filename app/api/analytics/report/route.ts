@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { requireManager } from "@/lib/auth/guards"
+import { requireAnalysis } from "@/lib/auth/guards"
 import { bomFor } from "@/lib/domain/bom"
 import { operatingDaysBetween } from "@/lib/domain/operating-days"
 import { settingsFromRow } from "@/lib/domain/settings"
@@ -17,6 +17,8 @@ import {
   type DeptMaterial,
 } from "@/lib/domain/dept-metrics"
 import { SHIFT_ORDER } from "@/lib/shift-config"
+import { crewOf, crewSeries } from "@/lib/domain/production-history"
+import { fetchAllPages } from "@/lib/db/paginate"
 import type { Product, Shift } from "@/lib/db/types"
 
 // ============================================================================
@@ -52,11 +54,15 @@ type Row = Record<string, unknown>
 const num = (v: unknown) => (typeof v === "number" ? v : Number(v) || 0)
 
 export async function GET(request: Request) {
-  const auth = await requireManager()
+  const url = new URL(request.url)
+  // The manager reads every department and the overview; the stock office only
+  // Packaging (analysisScopeFor). The scope is checked against the RESOLVED
+  // department, so "packaging" and "Packaging" are the same and an unknown name
+  // cannot slip through to the company-wide overview.
+  const auth = await requireAnalysis(deptMetrics(url.searchParams.get("department") ?? "")?.department ?? null)
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.status })
   const supabase = auth.ctx.supabase
 
-  const url = new URL(request.url)
   const single = url.searchParams.get("date")
   const today = new Date().toISOString().slice(0, 10)
   const from = single || url.searchParams.get("from") || new Date(Date.now() - 29 * 86_400_000).toISOString().slice(0, 10)
@@ -192,7 +198,18 @@ export async function GET(request: Request) {
     const tables = sourceTables(def.department)
 
     // Fetch each owned table ONCE with just the columns its KPIs need.
+    //
+    // `product` is read on the TREND table of a product-split department
+    // (Packaging, Filling Line): the Bitters/Ginger split of the trend, by-shift and
+    // by-group series is taken from it. It used to be left out of the select, so
+    // every row's product was undefined and those charts drew all-zero bars.
+    //
+    // Rows are read in pages (fetchAllPages): one request is capped at the PostgREST
+    // row limit, and an "All time" window would otherwise read low. A failed read is
+    // an error, not an empty table — silently-zero figures look real.
+    const trendDef = trendSeries(def.department)
     const perTable = new Map<string, Row[]>()
+    const readErrors: string[] = []
     await Promise.all(
       tables.map(async (table) => {
         const cols = columnsFor(def.department, table)
@@ -200,18 +217,26 @@ export async function GET(request: Request) {
           perTable.set(table, [])
           return
         }
-        const baseCols = table === "stock_records" ? ["date", "shift"] : ["date", "shift", "group_number", "is_part_time"]
-        const select = [...new Set([...baseCols, ...cols])].join(", ")
-        let q = (supabase.from(table) as any).select(select).gte("date", from).lte("date", to)
-        // Every production table stamps `department`, so scoping by it is correct
-        // HERE — unlike the old code, which applied it to unrelated tables too.
-        q = q.eq("department", def.department)
-        if (shift) q = q.eq("shift", shift)
-        if (def.productSplit && product) q = q.eq("product", product)
-        const { data } = await q
-        perTable.set(table, (data ?? []) as Row[])
+        const baseCols = table === "stock_records" ? ["id", "date", "shift"] : ["id", "date", "shift", "group_number", "is_part_time"]
+        const splitCols = def.productSplit && trendDef?.table === table ? ["product"] : []
+        const select = [...new Set([...baseCols, ...splitCols, ...cols])].join(", ")
+        const res = await fetchAllPages<Row>((a, b) => {
+          let q = (supabase.from(table) as any).select(select).gte("date", from).lte("date", to)
+          // Every production table stamps `department`, so scoping by it is correct
+          // HERE — unlike the old code, which applied it to unrelated tables too.
+          q = q.eq("department", def.department)
+          if (shift) q = q.eq("shift", shift)
+          if (def.productSplit && product) q = q.eq("product", product)
+          return q.order("id").range(a, b)
+        })
+        if (res.error) readErrors.push(`${table}: ${res.error.message}`)
+        perTable.set(table, res.data)
       }),
     )
+    if (readErrors.length > 0) {
+      console.error("[analytics] department read error:", readErrors.join("; "))
+      return NextResponse.json({ error: "Could not load this department's records." }, { status: 500 })
+    }
 
     // Query no_work_records to reflect planned / logged no-work days on the analysis
     let nwQ = supabase
@@ -292,26 +317,21 @@ export async function GET(request: Request) {
       }
     })
 
-    const GROUP_NAMES = ["Group 1", "Group 2", "Group 3", "Part Time"] as const
-    const byGroup: GroupSeriesPoint[] = GROUP_NAMES.map((g) => {
-      const isMatch = (r: Row) => {
-        if (g === "Part Time") return Boolean(r.is_part_time)
-        const grp = Number(r.group_number)
-        if (g === "Group 1") return grp === 1 && !r.is_part_time
-        if (g === "Group 2") return grp === 2 && !r.is_part_time
-        if (g === "Group 3") return grp === 3 && !r.is_part_time
-        return false
-      }
-      const rows = trendRows.filter(isMatch)
-      const sum = (pred: (r: Row) => boolean) =>
-        rows.filter(pred).reduce((x, r) => x + (trend ? num(r[trend.column]) : 0), 0)
-      return {
-        group: g,
-        total: sum(() => true),
-        bitters: def.productSplit ? sum((r) => r.product === "Bitters") : 0,
-        ginger: def.productSplit ? sum((r) => r.product === "Ginger") : 0,
-      }
-    })
+    // By group, on the shared crew rule (crewOf / crewSeries): a record with no group
+    // and no part-time flag shows as "Unassigned" instead of silently dropping out,
+    // so the bars always add up to the department's total.
+    const byGroup: GroupSeriesPoint[] = crewSeries(
+      trendRows.map((r) => {
+        const v = trend ? num(r[trend.column]) : 0
+        return {
+          shift: String(r.shift),
+          crew: crewOf(r.is_part_time, r.group_number),
+          total: v,
+          bitters: def.productSplit && r.product === "Bitters" ? v : 0,
+          ginger: def.productSplit && r.product === "Ginger" ? v : 0,
+        }
+      }),
+    )
 
     const materials = await Promise.all(def.materials.map(materialStatus))
 
@@ -341,35 +361,53 @@ export async function GET(request: Request) {
     return q
   }
 
+  // Every list below is read in pages (fetchAllPages), ordered by id: the default
+  // window here is "All time", and a single request is capped at the PostgREST row
+  // limit, which would make every total read low once history outgrows it.
+  const paged = (build: () => any) => fetchAllPages<Row>((a, b) => build().order("id").range(a, b))
+
   // "Cartons loaded" is what the stock dispatch log recorded in the window — the same
   // source finished_goods_stock() deducts — not the packaging form's loaded field.
-  // Two queries: the typed client cannot resolve the dispatch → dispatch_lines FK.
-  let dispatchQuery = supabase.from("dispatches").select("id").gte("date", from).lte("date", to)
-  if (shift) dispatchQuery = dispatchQuery.eq("shift", shift)
-
+  // Two reads: the typed client cannot resolve the dispatch → dispatch_lines FK.
   const [pkgRes, alcRes, preRes, nwOverviewRes, dispatchRes] = await Promise.all([
-    scopeWindow(
-      supabase
-        .from("packaging_daily_records")
-        .select("date, shift, product, quantity_cartons_produced, group_number, is_part_time"),
-      { product: true },
+    paged(() =>
+      scopeWindow(
+        supabase
+          .from("packaging_daily_records")
+          .select("id, date, shift, product, quantity_cartons_produced, group_number, is_part_time"),
+        { product: true },
+      ),
     ),
-    scopeWindow(supabase.from("stock_records").select("quantity_used").eq("material", "alcohol")),
-    scopeWindow(supabase.from("blowing_daily_records").select("preforms_used_bags")),
-    scopeWindow(supabase.from("no_work_records").select("date, shift, department, reason")),
-    dispatchQuery,
+    paged(() => scopeWindow(supabase.from("stock_records").select("id, quantity_used").eq("material", "alcohol"))),
+    paged(() => scopeWindow(supabase.from("blowing_daily_records").select("id, preforms_used_bags"))),
+    paged(() => scopeWindow(supabase.from("no_work_records").select("id, date, shift, department, reason"))),
+    paged(() => scopeWindow(supabase.from("dispatches").select("id"))),
   ])
-
-  const dispatchIds = ((dispatchRes.data ?? []) as { id: string }[]).map((d) => d.id)
-  let cartonsLoaded = 0
-  if (dispatchIds.length > 0) {
-    let linesQuery = supabase.from("dispatch_lines").select("cartons").in("dispatch_id", dispatchIds)
-    if (product) linesQuery = linesQuery.eq("product", product)
-    const { data: lineRows } = await linesQuery
-    cartonsLoaded = ((lineRows ?? []) as { cartons: number | string }[]).reduce((s, l) => s + num(l.cartons), 0)
+  const overviewFailed = pkgRes.error ?? alcRes.error ?? preRes.error ?? nwOverviewRes.error ?? dispatchRes.error
+  if (overviewFailed) {
+    console.error("[analytics] overview read error:", overviewFailed.message)
+    return NextResponse.json({ error: "Could not load the production overview." }, { status: 500 })
   }
 
-  const pkg = (pkgRes.data ?? []) as Row[]
+  // Lines for the window's loads, in small batches: the ids travel on the URL, and
+  // an all-time list of ids in one request would be too long.
+  const dispatchIds = dispatchRes.data.map((d) => String(d.id))
+  let cartonsLoaded = 0
+  for (let i = 0; i < dispatchIds.length; i += 150) {
+    const ids = dispatchIds.slice(i, i + 150)
+    const lines = await fetchAllPages<Row>((a, b) => {
+      let q = supabase.from("dispatch_lines").select("id, cartons").in("dispatch_id", ids)
+      if (product) q = q.eq("product", product)
+      return q.order("id").range(a, b)
+    })
+    if (lines.error) {
+      console.error("[analytics] dispatch lines read error:", lines.error.message)
+      return NextResponse.json({ error: "Could not load the production overview." }, { status: 500 })
+    }
+    cartonsLoaded += lines.data.reduce((s, l) => s + num(l.cartons), 0)
+  }
+
+  const pkg = pkgRes.data
   const ofProduct = (p: string) => pkg.filter((r) => r.product === p)
   const sumProduced = (rows: Row[]) => rows.reduce((s, r) => s + num(r.quantity_cartons_produced), 0)
 
@@ -413,24 +451,19 @@ export async function GET(request: Request) {
     }
   })
 
-  const GROUP_NAMES = ["Group 1", "Group 2", "Group 3", "Part Time"] as const
-  const byGroup: GroupSeriesPoint[] = GROUP_NAMES.map((g) => {
-    const isMatch = (r: Row) => {
-      if (g === "Part Time") return Boolean(r.is_part_time)
-      const grp = Number(r.group_number)
-      if (g === "Group 1") return grp === 1 && !r.is_part_time
-      if (g === "Group 2") return grp === 2 && !r.is_part_time
-      if (g === "Group 3") return grp === 3 && !r.is_part_time
-      return false
-    }
-    const rows = pkg.filter(isMatch)
-    return {
-      group: g,
-      total: sumProduced(rows),
-      bitters: sumProduced(rows.filter((r) => r.product === "Bitters")),
-      ginger: sumProduced(rows.filter((r) => r.product === "Ginger")),
-    }
-  })
+  // Same shared crew rule as the department scope: ungrouped rows show as Unassigned.
+  const byGroup: GroupSeriesPoint[] = crewSeries(
+    pkg.map((r) => {
+      const v = num(r.quantity_cartons_produced)
+      return {
+        shift: String(r.shift),
+        crew: crewOf(r.is_part_time, r.group_number),
+        total: v,
+        bitters: r.product === "Bitters" ? v : 0,
+        ginger: r.product === "Ginger" ? v : 0,
+      }
+    }),
+  )
 
   const [materials, fgRes] = await Promise.all([
     Promise.all(allMaterials().map(materialStatus)),

@@ -232,6 +232,18 @@ export const CREWS = ["Group 1", "Group 2", "Group 3", "Part Time"] as const
  */
 export const UNASSIGNED_CREW = "Unassigned"
 
+/**
+ * The crew a record belongs to — the rule cartons_produced_by_crew (0016) applies
+ * in SQL, written here for the routes that group rows themselves: a part-time row
+ * is "Part Time" whatever its group; otherwise "Group N"; a row with neither is
+ * "Unassigned" rather than dropped, so the crews always add up to the total.
+ */
+export function crewOf(isPartTime: unknown, groupNumber: unknown): string {
+  if (isPartTime === true) return "Part Time"
+  const g = Number(groupNumber)
+  return groupNumber !== null && groupNumber !== undefined && Number.isInteger(g) && g > 0 ? `Group ${g}` : UNASSIGNED_CREW
+}
+
 const add = (a: { total: number; bitters: number; ginger: number }, r: CrewTotals) => {
   a.total += r.total
   a.bitters += r.bitters

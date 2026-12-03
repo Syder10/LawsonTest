@@ -305,14 +305,14 @@ export function GroupBreakdown({
               <YAxis {...axisProps} width={44} allowDecimals={false} />
               <Tooltip content={<TooltipCard />} cursor={{ fill: "color-mix(in oklab, var(--ink-muted) 8%, transparent)" }} />
               {productSplit && <Legend iconType="square" wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />}
-              {productSplit ? (
-                <>
-                  <Bar dataKey="bitters" name="Bitters" fill={SERIES.bitters} radius={[4, 4, 0, 0]} maxBarSize={24} />
-                  <Bar dataKey="ginger" name="Ginger" fill={SERIES.ginger} radius={[4, 4, 0, 0]} maxBarSize={24} />
-                </>
-              ) : (
-                <Bar dataKey="total" name={label} fill={SERIES.bitters} radius={[4, 4, 0, 0]} maxBarSize={24} />
-              )}
+              {/* Each Bar is a DIRECT child of the chart, never wrapped in a Fragment:
+                  Recharts 2 finds its series by scanning the chart's children and does
+                  not look inside <>…</>. The Bitters/Ginger pair used to sit in a
+                  Fragment, so for every product-split view (Overview, Packaging,
+                  Filling Line) the chart registered no bars and drew nothing. */}
+              {productSplit && <Bar dataKey="bitters" name="Bitters" fill={SERIES.bitters} radius={[4, 4, 0, 0]} maxBarSize={24} />}
+              {productSplit && <Bar dataKey="ginger" name="Ginger" fill={SERIES.ginger} radius={[4, 4, 0, 0]} maxBarSize={24} />}
+              {!productSplit && <Bar dataKey="total" name={label} fill={SERIES.bitters} radius={[4, 4, 0, 0]} maxBarSize={24} />}
             </BarChart>
           </ResponsiveContainer>
         </div>

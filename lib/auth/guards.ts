@@ -2,7 +2,7 @@ import type { User } from "@supabase/supabase-js"
 import { createServerSupabase } from "@/lib/supabase/server"
 import type { ProfileRow, UserRole } from "@/lib/db/types"
 import { getProfileForUser } from "@/lib/auth/profile"
-import { DISTRIBUTION_ROLES, STOCK_READ_ROLES, STOCK_WRITE_ROLES } from "@/lib/domain/roles"
+import { DISTRIBUTION_ROLES, STOCK_READ_ROLES, STOCK_WRITE_ROLES, analysisScopeFor } from "@/lib/domain/roles"
 
 // ============================================================================
 // Auth guards — one implementation, used by every API route / server action.
@@ -71,6 +71,20 @@ export const requireStockWrite = () => requireRole(STOCK_WRITE_ROLES)
  * predicate `can_read_stock()` (0010). Admin has system screens only.
  */
 export const requireStockRead = () => requireRole(STOCK_READ_ROLES)
+
+/**
+ * Production analysis for a department. The manager may read any department; the
+ * stock office only Packaging (analysisScopeFor). `department` is the resolved
+ * department name, or null for the company-wide overview (manager only).
+ */
+export async function requireAnalysis(department: string | null): Promise<GuardResult> {
+  const res = await requireRole(["manager", "stock"])
+  if (!res.ok) return res
+  const scope = analysisScopeFor(res.ctx.profile.role)
+  if (scope === "all") return res
+  if (scope !== null && department === scope) return res
+  return { ok: false, status: 403, error: "Forbidden" }
+}
 
 /** The Daily Distribution Analysis: the stock office only (see DISTRIBUTION_ROLES). */
 export const requireDistribution = () => requireRole(DISTRIBUTION_ROLES)

@@ -228,7 +228,8 @@ export const DEPT_METRICS: Record<Department, DeptMetricsDef> = {
       { key: "cartons_loaded", label: "Cartons loaded out", table: "packaging_daily_records", compute: { kind: "sum", column: "quantity_cartons_loaded" }, unit: "cartons" },
       { key: "cartons_wasted", label: "Cartons wasted", table: "packaging_daily_records", compute: { kind: "sum", column: "number_cartons_wasted" }, unit: "cartons", goodDirection: "down" },
       { key: "carton_waste_rate", label: "Carton waste rate", table: "packaging_daily_records", compute: { kind: "rate", numerator: "number_cartons_wasted", denominator: "quantity_cartons_produced" }, unit: "%", goodDirection: "down" },
-      { key: "staff", label: "Staff on shift", table: "packaging_daily_records", compute: { kind: "sum", column: "number_of_staff" }, unit: "people" },
+      // "Staff on shift" removed (2026-12-03) — not wanted on the Packaging view
+      // (manager's or the stock office's). The form still records number_of_staff.
     ],
     // Stamp and carton CONSUMPTION is never recorded — it is derived from cartons
     // produced × packaging_bom by stock_balance_core.

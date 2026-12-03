@@ -3,6 +3,7 @@ import {
   allTimeProduction,
   calendarDaysInclusive,
   crewSeries,
+  crewOf,
   crewTotalsFrom,
   dayTrend,
   monthTrend,
@@ -188,5 +189,24 @@ describe("crewSeries / shiftSeries", () => {
       ["Afternoon", 30],
       ["Night", 10],
     ])
+  })
+})
+
+describe("crewOf (mirrors cartons_produced_by_crew, 0016)", () => {
+  it("puts a part-time row under Part Time whatever its group", () => {
+    expect(crewOf(true, 2)).toBe("Part Time")
+  })
+  it("puts a grouped row under its group, accepting the number as a string", () => {
+    expect(crewOf(false, 1)).toBe("Group 1")
+    expect(crewOf(false, "3")).toBe("Group 3")
+  })
+  it("keeps a row with no group visible as Unassigned instead of dropping it", () => {
+    expect(crewOf(false, null)).toBe("Unassigned")
+    expect(crewOf(null, undefined)).toBe("Unassigned")
+  })
+  it("names only crews crewSeries knows, so no row can vanish between the two", () => {
+    for (const label of [crewOf(true, 1), crewOf(false, 1), crewOf(false, 2), crewOf(false, 3)]) {
+      expect(["Group 1", "Group 2", "Group 3", "Part Time"]).toContain(label)
+    }
   })
 })

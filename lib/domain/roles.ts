@@ -74,6 +74,19 @@ export const STOCK_MOVEMENT_ROLES: UserRole[] = ["stock", "manager"]
 export const canSeeStockMovements = (role: string): boolean =>
   (STOCK_MOVEMENT_ROLES as string[]).includes(role)
 
+/**
+ * Production analysis scope (business decision, 2026-12-03): the manager analyses
+ * every department; the stock office gets the PACKAGING view only — the cartons it
+ * receives and dispatches — on its own page. null = no access. Enforced by the
+ * analytics routes, not just the screens.
+ */
+export const STOCK_ANALYSIS_DEPARTMENT = "Packaging"
+export function analysisScopeFor(role: string): "all" | typeof STOCK_ANALYSIS_DEPARTMENT | null {
+  if (role === "manager") return "all"
+  if (role === "stock") return STOCK_ANALYSIS_DEPARTMENT
+  return null
+}
+
 /** The one department whose record type writes herb stock. Mirrors 0015's can_read_herbs(). */
 export const HERB_DEPARTMENT = "Concentrate"
 
@@ -254,6 +267,7 @@ export type SideNavKey =
   | "monthly-report"
   | "procurement-report"
   | "distribution"
+  | "packaging-analysis"
   | "qc-new"
   | "qc-history"
   | "qc-standards"
@@ -284,6 +298,7 @@ const SIDE: Record<SideNavKey, SideNavItem> = {
   "monthly-report": { key: "monthly-report", href: "/dashboard/stock/monthly-report", label: "Monthly stock report" },
   "procurement-report": { key: "procurement-report", href: "/dashboard/stock/procurement-report", label: "Procurement report" },
   distribution: { key: "distribution", href: "/dashboard/stock/distribution", label: "Distribution analysis" },
+  "packaging-analysis": { key: "packaging-analysis", href: "/dashboard/stock/packaging", label: "Packaging analysis" },
   "qc-new": { key: "qc-new", href: "/dashboard/qc/new", label: "New inspection" },
   // Inspection detail pages (/dashboard/qc/<id>) and the /dashboard/qc overview light this item.
   "qc-history": { key: "qc-history", href: "/dashboard/qc/history", label: "Inspection history", extraPrefixes: ["/dashboard/qc"] },
@@ -307,7 +322,8 @@ const SIDE_NAV_BY_ROLE: Partial<Record<UserRole, SideNavSection[]>> = {
     section("Inventory", INVENTORY),
     section("Movements", ["receive", ...VIEW_MOVEMENTS]),
     // The Daily Distribution Analysis is the stock office's alone (DISTRIBUTION_ROLES).
-    section("Reports", ["distribution", "monthly-report"]),
+    // Packaging analysis: the manager's Production analysis pinned to Packaging (2026-12-03).
+    section("Reports", ["packaging-analysis", "distribution", "monthly-report"]),
     ACCOUNT,
   ],
   // Read-only, and no movements or monthly stock report (canSeeStockMovements):

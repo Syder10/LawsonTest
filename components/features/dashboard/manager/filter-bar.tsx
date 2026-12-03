@@ -89,9 +89,12 @@ function Select({
 export function FilterBar({
   filters,
   onChange,
+  lockedDepartment,
 }: {
   filters: Filters
   onChange: (f: Filters) => void
+  /** Pinned to one department (the stock office's Packaging view): no department tabs. */
+  lockedDepartment?: string
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch })
@@ -123,7 +126,8 @@ export function FilterBar({
 
   return (
     <div className="sticky top-16 z-20 bg-surface-page/95 backdrop-blur-md pt-2 pb-3 -mx-4 sm:-mx-6 px-4 sm:px-6 border-b border-hairline/70 shadow-xs space-y-2">
-      {/* ── DEPARTMENT TABS ──────────────────────────────────────────────── */}
+      {/* ── DEPARTMENT TABS (none when the view is pinned to one department) ── */}
+      {!lockedDepartment && (
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <button
           onClick={() => selectDepartment("")}
@@ -166,6 +170,7 @@ export function FilterBar({
           )
         })}
       </div>
+      )}
 
       {/* ── DESKTOP FILTER BAR ───────────────────────────────────────────── */}
       <div className="hidden sm:flex flex-wrap items-center gap-2 bg-surface-card rounded-2xl border border-hairline p-2.5">

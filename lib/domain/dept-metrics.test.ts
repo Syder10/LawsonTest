@@ -336,3 +336,10 @@ describe("displayKpi (2026-11-25)", () => {
     })
   })
 })
+
+describe("Packaging cards (2026-12-03)", () => {
+  it("no longer shows Staff on shift", () => {
+    expect(DEPT_METRICS.Packaging.kpis.map((k) => k.key)).not.toContain("staff")
+    expect(columnsFor("Packaging", "packaging_daily_records")).not.toContain("number_of_staff")
+  })
+})

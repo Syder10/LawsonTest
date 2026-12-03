@@ -425,8 +425,24 @@ export function StockDashboard({ userName }: { userName: string | null }) {
               {/* Phones have no sidebar, so the stock office's daily sheet is linked here
                   too. This dashboard is the stock role's alone, as is the sheet. */}
               <Link
+                href="/dashboard/stock/packaging"
+                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
+                    <Factory className="h-4 w-4" />
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
+                </div>
+                <div className="mt-3">
+                  <span className="block text-sm font-bold text-ink-primary">Packaging Analysis</span>
+                  <span className="block text-xs text-ink-muted">Cartons produced by day, shift and group</span>
+                </div>
+              </Link>
+
+              <Link
                 href="/dashboard/stock/distribution"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm sm:col-span-2"
+                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
