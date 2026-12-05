@@ -9,6 +9,7 @@ import { ALL_TIME } from "@/lib/domain/date-window"
 import { monthWindow, previousMonthWindow } from "@/lib/domain/period"
 import type { ManagerFilters } from "@/lib/domain/manager-filters"
 import { Chip, ToggleChip } from "@/components/primitives"
+import { useCloseOnBack } from "@/lib/use-close-on-back"
 import {
   Sheet,
   SheetContent,
@@ -96,6 +97,8 @@ export function FilterBar({
   lockedDepartment?: string
 }) {
   const [sheetOpen, setSheetOpen] = useState(false)
+  // The phone's back gesture closes the filter sheet instead of leaving the page.
+  const closeSheet = useCloseOnBack(sheetOpen, () => setSheetOpen(false))
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch })
 
   const isActivePreset = (p: (typeof PRESETS)[number]) => {
@@ -288,7 +291,7 @@ export function FilterBar({
       </p>
 
       {/* ── MOBILE FILTERS SHEET ─────────────────────────────────────────── */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Sheet open={sheetOpen} onOpenChange={(open) => (open ? setSheetOpen(true) : closeSheet())}>
         <SheetContent side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 space-y-4">
           <SheetHeader>
             <SheetTitle>Filters</SheetTitle>
@@ -376,16 +379,20 @@ export function FilterBar({
 
             <div className="pt-2 flex items-center justify-between gap-3 border-t border-hairline">
               <button
+                type="button"
                 onClick={clearAllFilters}
-                className="h-10 px-4 text-xs font-bold text-ink-muted hover:text-ink-primary transition-colors"
+                className="min-h-11 rounded-xl px-4 text-sm font-semibold text-ink-muted hover:bg-surface-sunken hover:text-ink-primary transition-colors"
               >
-                Reset to Default
+                Reset filters
               </button>
+              {/* "Done", not "Apply": every filter above takes effect the moment it is
+                  tapped, so this only closes the sheet. */}
               <button
-                onClick={() => setSheetOpen(false)}
-                className="h-10 px-5 rounded-xl bg-brand-solid text-brand-ink text-xs font-bold hover:bg-brand-solid-hover transition-colors active:scale-[0.98]"
+                type="button"
+                onClick={closeSheet}
+                className="min-h-11 rounded-xl bg-brand-solid px-6 text-sm font-semibold text-brand-ink hover:bg-brand-solid-hover transition-[background-color,transform] duration-[var(--dur-press)] active:scale-[0.97]"
               >
-                Apply Filters
+                Done
               </button>
             </div>
           </div>

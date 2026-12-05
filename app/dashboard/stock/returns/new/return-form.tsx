@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { FormActions } from "@/components/features/shared/form-actions"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { PRODUCTS } from "@/lib/domain/record-types"
@@ -9,7 +10,6 @@ import { DISPATCH_BRANCHES } from "@/lib/domain/dispatch"
 import { validateProductReturn, type ProductReturnInput } from "@/lib/domain/product-returns"
 import type { Product, Shift } from "@/lib/db/types"
 import { Card, Eyebrow, Field, NumberInput, PageHeader, Select, TextArea, TextInput } from "@/components/primitives"
-import { Button } from "@/components/ui/button"
 
 const OTHER_VALUE = "__OTHER__"
 
@@ -96,7 +96,6 @@ export function ReturnForm() {
       <PageHeader
         title="Record product return"
         description="Log finished goods returned to warehouse stock"
-        backHref="/dashboard/stock/returns"
       />
 
       <Card padded className="space-y-4">
@@ -269,9 +268,9 @@ export function ReturnForm() {
         </Field>
       </Card>
 
-      <Button onClick={submit} disabled={saving} className="w-full h-14 text-sm font-bold">
+      <FormActions onSubmit={submit} busy={saving}>
         {saving ? "Saving…" : "Record product return"}
-      </Button>
+      </FormActions>
     </div>
   )
 }

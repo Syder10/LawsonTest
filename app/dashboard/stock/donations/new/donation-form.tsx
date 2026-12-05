@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { FormActions } from "@/components/features/shared/form-actions"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { PRODUCTS } from "@/lib/domain/record-types"
@@ -8,7 +9,6 @@ import { SHIFT_ORDER, shiftDateFor } from "@/lib/shift-config"
 import { validateDonation, type DonationInput } from "@/lib/domain/donations"
 import type { Product, Shift } from "@/lib/db/types"
 import { Card, Eyebrow, Field, NumberInput, PageHeader, Select, TextArea, TextInput } from "@/components/primitives"
-import { Button } from "@/components/ui/button"
 
 export function DonationForm() {
   const router = useRouter()
@@ -65,7 +65,6 @@ export function DonationForm() {
       <PageHeader
         title="Record product donation"
         description="Log promotional cartons, CSR donations, or management samples"
-        backHref="/dashboard/stock/donations"
       />
 
       <Card padded className="space-y-4">
@@ -149,9 +148,9 @@ export function DonationForm() {
         </Field>
       </Card>
 
-      <Button onClick={submit} disabled={saving} className="w-full h-14 text-sm font-bold">
+      <FormActions onSubmit={submit} busy={saving}>
         {saving ? "Saving…" : "Record donation"}
-      </Button>
+      </FormActions>
     </div>
   )
 }

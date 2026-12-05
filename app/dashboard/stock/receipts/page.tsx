@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { FormActions } from "@/components/features/shared/form-actions"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { CheckCircle2 } from "lucide-react"
 import { toast } from "sonner"
@@ -12,7 +13,6 @@ import { stampsPerCarton } from "@/lib/domain/expected-burn"
 import { DEPARTMENTS } from "@/lib/domain/record-types"
 import { groupsForDepartment } from "@/lib/shift-config"
 import { Card, Choice, Eyebrow, Field, NumberInput, PageHeader, Select, TextArea, TextInput } from "@/components/primitives"
-import { Button } from "@/components/ui/button"
 
 // Materials no longer carry a hue each. Seven decorative colour families made the
 // selected material read as a status, and the same seven had to be repeated in a
@@ -184,7 +184,7 @@ export default function ProcurementSubmitPage() {
   return (
     <div className="space-y-5 max-w-xl mx-auto">
 
-      <PageHeader title="Submit raw materials" description="Log incoming stock" backHref="/dashboard" />
+      <PageHeader title="Submit raw materials" description="Log incoming stock" />
 
       {/* Success */}
       {submitted && (
@@ -345,9 +345,9 @@ export default function ProcurementSubmitPage() {
         </Field>
       </Card>
 
-      <Button onClick={handleSubmit} disabled={submitting} className="w-full h-14 text-sm font-bold">
+      <FormActions onSubmit={handleSubmit} busy={submitting}>
         {submitting ? "Saving…" : "Submit — raw materials received"}
-      </Button>
+      </FormActions>
 
     </div>
   )

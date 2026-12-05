@@ -64,8 +64,6 @@ export default async function MaterialDetailPage({
       from={fromSelection}
       to={to}
       canWrite={canWriteStock(auth.ctx.profile.role)}
-      backHref={isHerb ? "/dashboard/stock/herbs" : "/dashboard/stock"}
-      backLabel={isHerb ? "Herbs" : "Stock and Material Level"}
     />
   )
 }

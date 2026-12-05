@@ -9,6 +9,7 @@ import { getProfileForUser } from "@/lib/auth/profile"
 import { ThemeToggle } from "@/components/features/shared/theme-toggle"
 import { BottomTabs, HeaderNav } from "@/components/features/shared/app-nav"
 import { SideNav } from "@/components/features/shared/side-nav"
+import { BackLink } from "@/components/features/shared/back-link"
 import { Chip } from "@/components/primitives"
 import { SIDENAV_COLLAPSED_COOKIE } from "@/lib/ui-prefs"
 
@@ -77,11 +78,15 @@ export default async function DashboardLayout({
                     {/* min-w-0 lets wide tables scroll inside the page instead of
                         pushing the sidebar off screen. */}
                     <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 pb-20 md:pb-8 print:p-0">
-                        <div className="max-w-7xl mx-auto w-full">{children}</div>
+                        <div className="max-w-7xl mx-auto w-full">
+                            <BackLink />
+                            {children}
+                        </div>
                     </main>
                 </div>
             ) : (
                 <main className="flex-1 p-4 sm:p-6 md:p-10 pb-20 md:pb-10 max-w-7xl mx-auto w-full print:p-0">
+                    <BackLink />
                     {children}
                 </main>
             )}

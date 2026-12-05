@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Loader2 } from "lucide-react"
+import { ChevronLeft, Loader2 } from "lucide-react"
 import type { DayDetail } from "./types"
 import { shortDay } from "./viz"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Card, Chip, EmptyState } from "@/components/primitives"
 import { shiftTone } from "@/lib/shift-config"
+import { useCloseOnBack } from "@/lib/use-close-on-back"
+import { Button } from "@/components/ui/button"
 
 const HIDDEN = new Set(["id", "user_id", "created_at", "updated_at", "date", "shift", "department", "material"])
 const label = (k: string) => k.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
@@ -48,15 +50,34 @@ export function DayDetailDrawer({
       .finally(() => setLoading(false))
   }, [date, shift, department])
 
+  // Every way out — the Back button, the Close bar, Escape, the backdrop and the
+  // phone's own back gesture — goes through one path (useCloseOnBack), so browser
+  // history stays in step and back never leaves the dashboard underneath.
+  const requestClose = useCloseOnBack(!!date, onClose)
+
   return (
-    <Sheet open={!!date} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-y-auto bg-surface-page p-0">
-        <SheetHeader className="sticky top-0 bg-surface-card border-b border-hairline px-5 py-4 z-10">
-          <SheetTitle>{date ? shortDay(date) : ""}</SheetTitle>
-          <SheetDescription>
-            {[shift || "All shifts", department || "All departments"].join(" · ")}
-            {data && ` · ${data.totalRecords} record${data.totalRecords !== 1 ? "s" : ""}`}
-          </SheetDescription>
+    <Sheet open={!!date} onOpenChange={(open) => !open && requestClose()}>
+      {/* showCloseButton off: the Sheet's corner X sat UNDER this sticky header
+          (z-10, solid background) and could not be seen or tapped — on a phone,
+          where the drawer is full width with no backdrop to tap, there was no way
+          out at all. The header's own Back button replaces it. */}
+      <SheetContent side="right" showCloseButton={false} className="w-full sm:max-w-2xl overflow-y-auto bg-surface-page p-0 gap-0">
+        <SheetHeader className="sticky top-0 z-10 flex-row items-start gap-2 border-b border-hairline bg-surface-card px-2 py-2 sm:px-3">
+          <button
+            type="button"
+            onClick={requestClose}
+            className="inline-flex min-h-11 shrink-0 items-center gap-0.5 rounded-lg pl-1 pr-3 text-sm font-semibold text-ink-secondary transition-[background-color,color,transform] duration-[var(--dur-press)] hover:bg-surface-sunken hover:text-ink-primary active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          >
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Back
+          </button>
+          <div className="min-w-0 py-1.5">
+            <SheetTitle>{date ? shortDay(date) : ""}</SheetTitle>
+            <SheetDescription>
+              {[shift || "All shifts", department || "All departments"].join(" · ")}
+              {data && ` · ${data.totalRecords} record${data.totalRecords !== 1 ? "s" : ""}`}
+            </SheetDescription>
+          </div>
         </SheetHeader>
 
         <div className="p-5 space-y-4">
@@ -117,6 +138,14 @@ export function DayDetailDrawer({
                 </ul>
               </Card>
             ))}
+        </div>
+
+        {/* Phones: a Close bar pinned to the bottom, where the thumb already is —
+            the header's Back is a long reach on a tall screen. */}
+        <div className="sticky bottom-0 mt-auto border-t border-hairline bg-surface-card p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+          <Button type="button" variant="outline" onClick={requestClose} className="h-12 w-full">
+            Close
+          </Button>
         </div>
       </SheetContent>
     </Sheet>

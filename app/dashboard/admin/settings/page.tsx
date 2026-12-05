@@ -69,7 +69,6 @@ export default async function AdminSettingsPage() {
       <PageHeader
         title="Settings"
         description="The forecast, conversions and recipes behind every projection."
-        backHref="/dashboard"
       />
       {missing.map((m) => (
         <p

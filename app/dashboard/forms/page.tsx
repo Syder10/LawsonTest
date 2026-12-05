@@ -192,7 +192,6 @@ export default function RecordSelectionPage() {
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
       <PageHeader
-        backHref="/dashboard"
         title="Submit record"
         description={userDept && !isManager ? `${userDept} department` : "Choose a record type to fill in."}
       />

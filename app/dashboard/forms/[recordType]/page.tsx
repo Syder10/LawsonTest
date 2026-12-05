@@ -68,8 +68,6 @@ export default async function RecordTypePage(
     return (
         <div className="space-y-6 max-w-4xl mx-auto">
             <PageHeader
-                backHref="/dashboard/forms"
-                backLabel="Back to record types"
                 title={recordType}
                 description={
                     <span className="inline-flex items-center gap-1.5 flex-wrap">

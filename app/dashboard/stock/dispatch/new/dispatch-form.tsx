@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { FormActions } from "@/components/features/shared/form-actions"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { PRODUCTS } from "@/lib/domain/record-types"
@@ -8,7 +9,6 @@ import { SHIFT_ORDER, shiftDateFor } from "@/lib/shift-config"
 import { DISPATCH_BRANCHES, DISPATCH_DETAILS_MAX, validateDispatch, type DispatchInput } from "@/lib/domain/dispatch"
 import type { Product, Shift } from "@/lib/db/types"
 import { Card, Eyebrow, Field, NumberInput, PageHeader, Select, TextArea, TextInput } from "@/components/primitives"
-import { Button } from "@/components/ui/button"
 
 // Dispatch entry. Fields and lines are validated with the same validateDispatch
 // the API re-runs, so the form cannot pass something the route would reject.
@@ -73,7 +73,7 @@ export function DispatchForm() {
 
   return (
     <div className="space-y-5 max-w-xl mx-auto">
-      <PageHeader title="New dispatch" description="Log an outbound load" backHref="/dashboard/stock/dispatch" />
+      <PageHeader title="New dispatch" description="Log an outbound load" />
 
       <Card padded className="space-y-4">
         <Eyebrow>Shift</Eyebrow>
@@ -180,9 +180,9 @@ export function DispatchForm() {
         </Field>
       </Card>
 
-      <Button onClick={submit} disabled={saving} className="w-full h-14 text-sm font-bold">
+      <FormActions onSubmit={submit} busy={saving}>
         {saving ? "Saving…" : "Record dispatch"}
-      </Button>
+      </FormActions>
     </div>
   )
 }

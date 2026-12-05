@@ -126,7 +126,6 @@ export default function UserManagement({ initialUsers }: { initialUsers: UserPro
             <PageHeader
                 title="User management"
                 description={`${users.length} account${users.length !== 1 ? "s" : ""} total`}
-                backHref="/dashboard"
                 actions={
                     <Button onClick={() => setShowCreate(true)} className="h-11">
                         <Plus className="w-4 h-4" aria-hidden="true" />

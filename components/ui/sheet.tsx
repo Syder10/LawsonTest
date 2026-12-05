@@ -52,9 +52,12 @@ function SheetContent({
   className,
   children,
   side = 'right',
+  showCloseButton = true,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: 'top' | 'right' | 'bottom' | 'left'
+  /** Off when the sheet supplies its own way out (e.g. a Back button in a sticky header). */
+  showCloseButton?: boolean
 }) {
   return (
     <SheetPortal>
@@ -76,10 +79,15 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none">
+        {/* z-20: above any sticky header inside the sheet. At the default layer a
+            sticky header with a background covered it — the day-detail drawer had no
+            visible close at all on a phone. */}
+        {showCloseButton && (
+        <SheetPrimitive.Close className="absolute top-2 right-2 z-20 flex size-11 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-surface-sunken hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 disabled:pointer-events-none">
           <XIcon className="size-5" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
+        )}
       </SheetPrimitive.Content>
     </SheetPortal>
   )

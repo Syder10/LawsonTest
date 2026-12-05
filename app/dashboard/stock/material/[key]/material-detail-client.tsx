@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { ArrowLeft, ClipboardCheck, PackageCheck } from "lucide-react"
+import { ClipboardCheck, PackageCheck } from "lucide-react"
 import { fmt, shortDay } from "@/components/features/dashboard/manager/viz"
 import type { StockMaterialDescriptor } from "@/lib/domain/stock-materials"
 import type { CountEntry, LedgerEntry, MaterialDetail, SourceRecord } from "@/lib/domain/material-detail"
@@ -32,18 +31,12 @@ export function MaterialDetailClient({
   from,
   to,
   canWrite,
-  backHref = "/dashboard/stock",
-  backLabel = "Stock and Material Level",
 }: {
   descriptor: StockMaterialDescriptor
   detail: MaterialDetail
   from: string
   to: string
   canWrite: boolean
-  /** Where the top back-link returns. Herbs come from their own hub, everything
-      else from the stock levels page. */
-  backHref?: string
-  backLabel?: string
 }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -123,13 +116,6 @@ export function MaterialDetailClient({
   ]
   return (
     <div className="space-y-5 max-w-5xl mx-auto">
-      <Link
-        href={backHref}
-        className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary hover:text-brand transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> {backLabel}
-      </Link>
-
       <PageHeader
         title={descriptor.label}
         description={rangeLabel}

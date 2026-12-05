@@ -74,8 +74,6 @@ export default async function HerbsHubPage() {
       <PageHeader
         title="Herbs"
         description="On-hand per herb type · tap one for its full dated history"
-        backHref="/dashboard/stock"
-        backLabel="Stock and Material Level"
       />
 
       <Card>

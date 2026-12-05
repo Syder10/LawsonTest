@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { FormActions } from "@/components/features/shared/form-actions"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -19,7 +20,6 @@ import {
 } from "@/lib/domain/qc"
 import type { QcStandardRow } from "@/lib/db/types"
 import { Card, Chip, Field, NumberInput, PageHeader, Select, TextInput } from "@/components/primitives"
-import { Button } from "@/components/ui/button"
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
@@ -149,8 +149,6 @@ export function QcRecordForm() {
       <PageHeader
         title="New inspection"
         description="Enter measurements and test results for compliance evaluation against QC standards"
-        backHref="/dashboard/qc"
-        backLabel="Back to QC Dashboard"
       />
 
       {/* Category Selection Tabs */}
@@ -354,14 +352,9 @@ export function QcRecordForm() {
           </div>
         </Card>
 
-        {/* Action Button */}
-        <Button
-          type="submit"
-          disabled={saving}
-          className="w-full h-14 text-sm font-bold bg-brand-solid text-brand-ink hover:bg-brand-solid-hover"
-        >
-          {saving ? "Evaluating & Submitting…" : "Submit QC Record"}
-        </Button>
+        <FormActions type="submit" busy={saving}>
+          {saving ? "Submitting…" : "Submit QC record"}
+        </FormActions>
       </form>
     </div>
   )

@@ -187,8 +187,6 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
       <PageHeader
         title={record.record_reference}
         description={`${typeDef?.label || record.record_type} · ${record.category.toUpperCase()}`}
-        backHref="/dashboard/qc/history"
-        backLabel="Back to QC History"
         actions={
           <div className="flex items-center gap-2">
             <button
