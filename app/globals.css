@@ -93,6 +93,24 @@
   --series-ginger: #ea580c;
   --series-total: #475569;
 
+  /* ── Shift identity ─────────────────────────────────────────────────────────
+     Morning amber, Afternoon sky, Night indigo: the plant tells its three shifts
+     apart at a glance by colour, on chips, filters and the pivot tables' figures
+     (restored at the business's request, 2026-12-05, after a pass that had made
+     shifts neutral). Tokens rather than literal palette classes so dark mode is
+     selected, not flipped. `base` is the mark (icons, rules), `subtle` the chip fill,
+     `ink` text and figures — each ink clears 4.5:1 on both card surfaces.
+     Shift is an identity, not a status: these never stand in for warning/critical. */
+  --shift-morning: #d97706;
+  --shift-morning-subtle: #fef6e7;
+  --shift-morning-ink: #a14a06;
+  --shift-afternoon: #0284c7;
+  --shift-afternoon-subtle: #e8f5fd;
+  --shift-afternoon-ink: #035f8f;
+  --shift-night: #6366f1;
+  --shift-night-subtle: #eef0fe;
+  --shift-night-ink: #4338ca;
+
   /* Chart chrome — recessive, hairline, never dashed. */
   --chart-surface: var(--surface-card);
   --chart-grid: #e6ebe8;
@@ -217,6 +235,17 @@
   --chart-grid: #222d29;
   --chart-axis: #7d8a85;
 
+  /* Shift marks hold; fills deepen and inks lighten for the dark card. */
+  --shift-morning: #f59e0b;
+  --shift-morning-subtle: #2a1e0a;
+  --shift-morning-ink: #fcd34d;
+  --shift-afternoon: #38bdf8;
+  --shift-afternoon-subtle: #0a2231;
+  --shift-afternoon-ink: #7dd3fc;
+  --shift-night: #818cf8;
+  --shift-night-subtle: #1a1c3a;
+  --shift-night-ink: #a5b4fc;
+
   /* Deeper than the light-mode hero so the panel recedes into the darker page
      instead of glowing against it. */
   --hero-from: #0b1412;
@@ -267,6 +296,16 @@
   --color-critical: var(--status-critical);
   --color-critical-subtle: var(--status-critical-subtle);
   --color-critical-ink: var(--status-critical-ink);
+
+  --color-shift-morning: var(--shift-morning);
+  --color-shift-morning-subtle: var(--shift-morning-subtle);
+  --color-shift-morning-ink: var(--shift-morning-ink);
+  --color-shift-afternoon: var(--shift-afternoon);
+  --color-shift-afternoon-subtle: var(--shift-afternoon-subtle);
+  --color-shift-afternoon-ink: var(--shift-afternoon-ink);
+  --color-shift-night: var(--shift-night);
+  --color-shift-night-subtle: var(--shift-night-subtle);
+  --color-shift-night-ink: var(--shift-night-ink);
 
   --color-series-bitters: var(--series-bitters);
   --color-series-ginger: var(--series-ginger);

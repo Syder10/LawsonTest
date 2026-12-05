@@ -1,1 +1,0 @@
-- generic [active] [ref=e1]: "Server configuration error: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY is not set. Set it in your hosting provider's environment variables and redeploy. Visit /api/health for a full check."

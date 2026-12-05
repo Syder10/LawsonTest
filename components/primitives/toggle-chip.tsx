@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { SHIFT_STYLE } from "./shift"
 
 // ============================================================================
 // ToggleChip — a pressed/unpressed filter pill ("All", "Critical", "7 days").
@@ -18,7 +19,7 @@ import { cn } from "@/lib/utils"
 // likely pointer and the pivot toolbars need the density.
 // ============================================================================
 
-type Tone = "brand" | "critical" | "warning" | "good" | "bitters" | "ginger"
+type Tone = "brand" | "critical" | "warning" | "good" | "bitters" | "ginger" | "morning" | "afternoon" | "night"
 
 const PRESSED: Record<Tone, string> = {
   brand: "bg-brand-solid text-brand-ink border-brand-solid",
@@ -29,6 +30,10 @@ const PRESSED: Record<Tone, string> = {
   // filter and a Bitters bar are visibly the same thing.
   bitters: "bg-series-bitters/10 text-series-bitters border-series-bitters/60",
   ginger: "bg-series-ginger/10 text-series-ginger border-series-ginger/60",
+  // Shift filters, in the shift colours (./shift).
+  morning: SHIFT_STYLE.Morning.pressed,
+  afternoon: SHIFT_STYLE.Afternoon.pressed,
+  night: SHIFT_STYLE.Night.pressed,
 }
 
 export function ToggleChip({

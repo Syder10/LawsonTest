@@ -1,12 +1,12 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
-import { ChevronLeft, ChevronRight, Clock, CloudSun, Download, Loader2, Moon, RefreshCw, Sun, TrendingUp } from "lucide-react"
+import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactElement, type ReactNode } from "react"
+import { ChevronLeft, ChevronRight, Download, Loader2, RefreshCw, TrendingUp } from "lucide-react"
 import { getSupabaseBrowserClient } from "@/lib/supabase/client"
 import { fmtNum, getDaysInMonth, type ProductionPivotMatrix, type ProductionPivotRow } from "@/lib/domain/production-pivot"
 import type { PackagingPivotMatrix } from "@/lib/domain/packaging-pivot"
 import { noWorkCellKey, placeNoWork, type MatrixColumn, type NoWorkPlacement } from "@/lib/domain/department-matrix"
-import { Card, StatTile, ToggleChip } from "@/components/primitives"
+import { Card, SHIFT_STYLE, ShiftIcon, StatTile, ToggleChip, shiftStyle } from "@/components/primitives"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -31,12 +31,11 @@ export type PivotViewMode = "groups" | "shifts"
 const SHIFTS = ["Morning", "Afternoon", "Night"] as const
 type Shift = (typeof SHIFTS)[number]
 
-const SHIFT_ICON: Record<Shift, typeof Sun> = { Morning: Sun, Afternoon: CloudSun, Night: Moon }
-
-function shiftIcon(shift: string) {
-  const Icon = SHIFT_ICON[shift as Shift] ?? Clock
-  return <Icon className="h-3 w-3 shrink-0 text-ink-muted" aria-hidden="true" />
-}
+// Figures take their shift's colour — Morning amber, Afternoon sky, Night indigo —
+// so the plant can read the rotation down a column at a glance (restored at the
+// business's request, 2026-12-05). Colour is never the only cue: the shift icon sits
+// beside every figure in the group view and heads every column in the shift view.
+const TONE_OF: Record<Shift, "morning" | "afternoon" | "night"> = { Morning: "morning", Afternoon: "afternoon", Night: "night" }
 
 // ── Month navigation ─────────────────────────────────────────────────────────
 
@@ -239,7 +238,8 @@ export function DailyAverageTile({ matrix, unit }: { matrix: ProductionPivotMatr
     <StatTile
       label="Daily average"
       value={Math.round(matrix.summary.dailyAverage)}
-      unit={`${unit}/day`}
+      // The label already says "daily"; "/day" on the unit only made it wrap.
+      unit={unit}
       sub={matrix.summary.peakDate ? `Peak ${fmtNum(matrix.summary.peakValue)} ${unit}` : "No production"}
       icon={<TrendingUp className="h-4 w-4" aria-hidden="true" />}
       accent="neutral"
@@ -299,6 +299,10 @@ export function PivotView({
   onSelectDay?: (date: string) => void
 }) {
   const { noWorkMap, noWorkCells, loading, fetchError, reload } = data
+  // Callers pass their tiles as a fragment; count what is inside it.
+  const tileCount = Children.toArray(
+    isValidElement(tiles) && tiles.type === Fragment ? (tiles as ReactElement<{ children: ReactNode }>).props.children : tiles,
+  ).length
 
   const groupCols: { col: MatrixColumn; label: string; cell: (r: ProductionPivotRow) => ProductionPivotRow["group1"]; total: number; share: number }[] = [
     { col: 1, label: "Group 1", cell: (r) => r.group1, total: matrix.summary.group1Total, share: matrix.summary.group1Share },
@@ -367,7 +371,7 @@ export function PivotView({
                 All
               </ToggleChip>
               {SHIFTS.map((s) => (
-                <ToggleChip key={s} pressed={shiftFilter === s} onClick={() => onShiftFilter(s)} icon={shiftIcon(s)}>
+                <ToggleChip key={s} tone={TONE_OF[s]} pressed={shiftFilter === s} onClick={() => onShiftFilter(s)} icon={<ShiftIcon shift={s} />}>
                   {s}
                 </ToggleChip>
               ))}
@@ -385,10 +389,20 @@ export function PivotView({
         </div>
       </Card>
 
-      {/* Auto-fit from `lg`: departments carry different numbers of tiles (Filling
-          Line has seven — three groups plus a per-product split), and a fixed six
-          columns left a lone tile on a second row. */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">{tiles}</div>
+      {/* Columns follow the tile count. Departments carry six or seven tiles (Filling
+          Line: three groups plus a per-product split). An auto-fit grid tried here
+          first put six on a row and stranded the seventh, full-size and alone, on a
+          second row (screenshot, 1440px, 2026-12). Now: one even row from `xl`, where
+          the content is ~1100px wide; four columns at `lg`, beside the sidebar; three,
+          then two, below that. */}
+      <div
+        // max-sm: an odd last tile spans the two-column phone row instead of sitting
+        // alone at half width.
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-[repeat(var(--tiles),minmax(0,1fr))] max-sm:[&>*:last-child:nth-child(odd)]:col-span-2"
+        style={{ "--tiles": tileCount } as CSSProperties}
+      >
+        {tiles}
+      </div>
 
       {/* ── The table ─────────────────────────────────────────────────────── */}
       <Card>
@@ -425,8 +439,8 @@ export function PivotView({
                       ))
                     : SHIFTS.map((s) => (
                         <th key={s} scope="col" className={th}>
-                          <span className="inline-flex items-center justify-end gap-1.5">
-                            {shiftIcon(s)}
+                          <span className={cn("inline-flex items-center justify-end gap-1.5", SHIFT_STYLE[s].ink)}>
+                            <ShiftIcon shift={s} />
                             {s}
                           </span>
                         </th>
@@ -501,8 +515,8 @@ export function PivotView({
                               <td key={g.col} className="px-3 py-2.5 text-right">
                                 {c.value > 0 ? (
                                   <span className="inline-flex items-center justify-end gap-1">
-                                    {c.shifts[0] && shiftIcon(c.shifts[0].shift)}
-                                    <span className="text-sm font-bold tnum">{fmtNum(c.value)}</span>
+                                    {c.shifts[0] && <ShiftIcon shift={c.shifts[0].shift} />}
+                                    <span className={cn("text-sm font-bold tnum", shiftStyle(c.shifts[0]?.shift)?.ink)}>{fmtNum(c.value)}</span>
                                   </span>
                                 ) : noWorkCells.cells.has(noWorkCellKey(r.date, g.col)) ? (
                                   <NoWork title={noWorkCells.remarks.get(r.date)} />
@@ -519,7 +533,7 @@ export function PivotView({
                               <td key={s} className="px-3 py-2.5 text-right">
                                 {c.value > 0 ? (
                                   <span className="flex flex-col items-end">
-                                    <span className="text-sm font-bold tnum">{fmtNum(c.value)}</span>
+                                    <span className={cn("text-sm font-bold tnum", SHIFT_STYLE[s].ink)}>{fmtNum(c.value)}</span>
                                     {c.groupNumber && <span className="text-xs font-semibold text-ink-muted">Grp {c.groupNumber}</span>}
                                   </span>
                                 ) : nw ? (
@@ -557,7 +571,7 @@ export function PivotView({
                         </td>
                       ))
                     : SHIFTS.map((s) => (
-                        <td key={s} className="px-3 py-3 text-right tnum">
+                        <td key={s} className={cn("px-3 py-3 text-right tnum", SHIFT_STYLE[s].ink)}>
                           {fmtNum(matrix.rows.reduce((sum, r) => sum + r.byShift[s].value, 0))}
                         </td>
                       ))}

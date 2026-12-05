@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { motion } from "framer-motion"
-import { CheckCircle2, CloudSun, Crown, Flame, Moon, Sun, Timer, X } from "lucide-react"
+import { CheckCircle2, Crown, Flame, Timer, X } from "lucide-react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Chip } from "@/components/primitives"
 
@@ -290,9 +290,12 @@ export function MVPModal({ mvp, onClose }: { mvp: MVPData; onClose: () => void }
 }
 
 /**
- * Shift identity on the dark hero: the chip stays white-on-dark like every other
- * hero chip and the shift is carried by its icon. SHIFT_COLORS used to tint it —
- * Morning in the warning amber, so the supervisor's own shift read as an alert,
- * and as the one light chip on the dark panel. Same fix as Chip's shift tones.
+ * Shift chip on the dark hero: a translucent wash of the shift's own colour (the
+ * --shift-* tokens), so Morning, Afternoon and Night read apart at a glance as they
+ * do everywhere else, with white text that stays legible on the dark panel.
  */
-export const SHIFT_ICON: Record<string, typeof Sun> = { Morning: Sun, Afternoon: CloudSun, Night: Moon }
+export const HERO_SHIFT: Record<string, string> = {
+  Morning: "bg-shift-morning/25 border-shift-morning/50 text-white",
+  Afternoon: "bg-shift-afternoon/25 border-shift-afternoon/50 text-white",
+  Night: "bg-shift-night/30 border-shift-night/55 text-white",
+}

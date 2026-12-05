@@ -142,7 +142,7 @@ export function ManagerDashboard() {
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight">Operations</h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Production, finished goods and the materials that need attention.
+            Production, product stock available and the materials that need attention.
           </p>
           {report && (
             <p className="text-xs font-medium text-ink-muted mt-1 tnum flex items-center flex-wrap gap-x-1.5">
@@ -229,7 +229,7 @@ export function ManagerDashboard() {
                 accent={criticalCount > 0 ? "critical" : "brand"}
               />
               <StatTile
-                label="Bitters on hand"
+                label="Bitters stock available"
                 value={report.finishedGoods.bitters}
                 unit="ctn"
                 sub="warehouse stock balance"
@@ -237,7 +237,7 @@ export function ManagerDashboard() {
                 accent="bitters"
               />
               <StatTile
-                label="Ginger on hand"
+                label="Ginger stock available"
                 value={report.finishedGoods.ginger}
                 unit="ctn"
                 sub="warehouse stock balance"

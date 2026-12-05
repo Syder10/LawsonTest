@@ -3,16 +3,16 @@
 import { useState, useEffect, useCallback, type ReactNode } from "react"
 import Link from "next/link"
 import {
-  Award, CalendarClock, CheckCircle2, ChevronRight, Clock, Crown, Download, FileText,
+  Award, CalendarClock, CheckCircle2, ChevronRight, Crown, Download, FileText,
   Flame as FlameIcon, History, TrendingUp, Trophy, UserCircle,
 } from "lucide-react"
 import { ON_TIME_WINDOW_LABEL } from "@/lib/shift-config"
 import { ActionBtn } from "@/components/features/shared/action-btn"
-import { Card, CardHeader, Chip, EmptyState } from "@/components/primitives"
+import { Card, CardHeader, Chip, EmptyState, ShiftIcon } from "@/components/primitives"
 import { cn } from "@/lib/utils"
 import { BADGE_META, BadgeCard } from "./supervisor/badge-catalogue"
 import {
-  Fire, LRow, MVPModal, SHIFT_ICON, ShiftCountdown, StatPill,
+  Fire, LRow, MVPModal, HERO_SHIFT, ShiftCountdown, StatPill,
   type GStats, type LEntry, type MVPData,
 } from "./supervisor/widgets"
 
@@ -92,7 +92,6 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
   const hour = now.getHours()
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
   const displayShift = stats?.assignedShift ?? stats?.currentShift ?? null
-  const ShiftIcon = (displayShift && SHIFT_ICON[displayShift]) || Clock
   const badgeTotal = Object.keys(BADGE_META).length
   const earned = stats?.badges.length ?? 0
 
@@ -119,8 +118,8 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
 
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 {displayShift && !stats?.dayOff && (
-                  <HeroChip>
-                    <ShiftIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <HeroChip className={HERO_SHIFT[displayShift]}>
+                    <ShiftIcon shift={displayShift} className="text-white" />
                     {displayShift} shift
                   </HeroChip>
                 )}

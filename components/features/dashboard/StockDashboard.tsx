@@ -112,8 +112,8 @@ export function StockDashboard() {
       ? "Loading stock…"
       : null
     : critical === 0 && low === 0
-      ? "Every material is above its reorder level."
-      : [critical > 0 && `${critical} to restock now`, low > 0 && `${low} to reorder soon`].filter(Boolean).join(" · ")
+      ? "Every raw material is above its reorder level."
+      : [critical > 0 && `${critical} raw material${critical === 1 ? "" : "s"} to restock now`, low > 0 && `${low} to reorder soon`].filter(Boolean).join(" · ")
   const updated = report?.last_updated
     ? new Date(report.last_updated).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
     : null
@@ -151,10 +151,27 @@ export function StockDashboard() {
         </Card>
       )}
 
-      {/* What needs buying first — the reason this screen is opened. It used to sit
-          last, under eight navigation tiles. */}
+      {/* Product stock first, then raw materials (business decision, 2026-12-05). The
+          two finished products are what the stock office answers for and dispatches
+          from; produced and dispatched sit beside them because they are how the
+          available figure is made: available = produced − dispatched + returns
+          (migration 0014, PRD §3.3). Was labelled "finished goods", which nobody here
+          calls it. Every tile carries the same three lines so a row stays one height. */}
+      <section aria-labelledby="product-stock-heading" className="space-y-3">
+        <h2 id="product-stock-heading" className="text-base font-bold text-ink-primary">
+          Product stock available
+        </h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <StatTile label="Bitters available" value={report?.finishedGoods.bitters ?? "—"} unit="ctn" sub="Ready to dispatch" accent="bitters" />
+          <StatTile label="Ginger available" value={report?.finishedGoods.ginger ?? "—"} unit="ctn" sub="Ready to dispatch" accent="ginger" />
+          <StatTile label="Produced" value={report?.produced.total ?? "—"} unit="ctn" sub="All time" accent="neutral" />
+          <StatTile label="Dispatched" value={dispatched ?? "—"} unit="ctn" sub="All time" accent="neutral" />
+        </div>
+      </section>
+
+      {/* Raw materials that need buying. */}
       <Card>
-        <CardHeader title="Needs restocking" hint="At or below reorder level, by days of cover" />
+        <CardHeader title="Raw materials to restock" hint="At or below reorder level, by days of cover" />
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
@@ -201,29 +218,34 @@ export function StockDashboard() {
                   {/* Hover is a fill, not a nudge: the rows used to slide 2px on a
                       per-row framer animation, which moved the figures being read.
                       StatusBadge, not a coloured dot: status is never colour alone. */}
+                  {/* Two fixed columns: the material (name, then badge + stock on one
+                      wrapping line) and the days of cover. The badge used to lead the
+                      row, so "Critical" and "Low" — different widths — pushed names to
+                      different starting points; and with flex-wrap the days figure fell
+                      onto its own line whenever the stock detail was long, so rows came
+                      out different heights on a phone. A grid keeps both steady: the
+                      text column wraps inside itself, the figure column never moves. */}
                   <Link
                     href={`/dashboard/stock/material/${m.key}`}
-                    className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl px-2 py-3 transition-colors hover:bg-surface-sunken"
+                    className="group grid grid-cols-[1fr_auto_auto] items-center gap-x-3 rounded-xl px-2 py-3 transition-colors hover:bg-surface-sunken"
                   >
-                    <div className="flex items-center gap-3">
-                      <StatusBadge level={m.level} />
-                      <div>
-                        <span className="block text-sm font-bold text-ink-primary">{m.label}</span>
-                        <span className="block text-xs text-ink-muted">
+                    <div>
+                      <span className="block text-sm font-bold text-ink-primary break-words">{m.label}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
+                        <StatusBadge level={m.level} />
+                        <span className="break-words">
                           {fmt(m.remaining)} {m.unit} on hand
                           {m.breakdown ? ` · ${m.breakdown}` : ""}
                         </span>
-                      </div>
+                      </span>
                     </div>
-                    <div className="ml-auto flex items-center gap-3">
-                      <div className="text-right">
-                        <span className={`block text-sm font-bold tnum ${m.level === "red" ? "text-critical-ink" : "text-warning-ink"}`}>
-                          {m.operatingDaysLeft === null ? "—" : `${fmt1(m.operatingDaysLeft)} days`}
-                        </span>
-                        <span className="block text-xs text-ink-muted">of cover</span>
-                      </div>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink-primary" aria-hidden="true" />
+                    <div className="text-right">
+                      <span className={`block whitespace-nowrap text-sm font-bold tnum ${m.level === "red" ? "text-critical-ink" : "text-warning-ink"}`}>
+                        {m.operatingDaysLeft === null ? "—" : `${fmt1(m.operatingDaysLeft)} days`}
+                      </span>
+                      <span className="block text-xs text-ink-muted">of cover</span>
                     </div>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink-primary" aria-hidden="true" />
                   </Link>
                 </li>
               ))}
@@ -246,15 +268,6 @@ export function StockDashboard() {
           )}
         </div>
       </Card>
-
-      {/* Finished goods and movement, all time. "Tracked materials" was dropped — a
-          count of rows in the ledger, which nobody acts on. */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Bitters finished goods" value={report?.finishedGoods.bitters ?? "—"} unit="ctn" accent="bitters" />
-        <StatTile label="Ginger finished goods" value={report?.finishedGoods.ginger ?? "—"} unit="ctn" accent="ginger" />
-        <StatTile label="Produced" value={report?.produced.total ?? "—"} unit="ctn" sub="All time" accent="neutral" />
-        <StatTile label="Dispatched" value={dispatched ?? "—"} unit="ctn" sub="All time" accent="neutral" />
-      </div>
 
       {/* Shortcuts — PHONES ONLY. The phone tab bar has just Home, Receive, Stock and
           Profile, so below `md` this is the stock office's route to everything else;

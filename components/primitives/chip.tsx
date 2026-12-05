@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
-import { CloudSun, Moon, Sun } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { SHIFT_STYLE, ShiftIcon, type ShiftName } from "./shift"
 
 // ============================================================================
 // Chip — a small labelled token: record type, product, shift, role, material tag.
@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils"
 
 type ChipTone = "neutral" | "brand" | "good" | "warning" | "critical" | "bitters" | "ginger" | "morning" | "afternoon" | "night"
 
+const SHIFT_OF: Partial<Record<ChipTone, ShiftName>> = { morning: "Morning", afternoon: "Afternoon", night: "Night" }
+
 const TONE: Record<ChipTone, string> = {
   neutral: "bg-surface-sunken text-ink-secondary border-hairline",
   brand: "bg-brand-subtle text-brand-subtle-ink border-brand/20",
@@ -23,16 +25,11 @@ const TONE: Record<ChipTone, string> = {
   // Product identity, matching the chart series so a chip and a bar agree.
   bitters: "bg-series-bitters/10 text-series-bitters border-series-bitters/25",
   ginger: "bg-series-ginger/10 text-series-ginger border-series-ginger/25",
-  // Shift identity is carried by the ICON (SHIFT_ICON), not a hue. The literal amber /
-  // sky / indigo this replaced sat outside the token system and collided with it: a
-  // Morning chip was the warning colour, so a shift read as an alert, and indigo is a
-  // step from violet. A neutral chip with a sun or a moon needs no legend.
-  morning: "bg-surface-sunken text-ink-secondary border-hairline",
-  afternoon: "bg-surface-sunken text-ink-secondary border-hairline",
-  night: "bg-surface-sunken text-ink-secondary border-hairline",
+  // Shift identity: hue and icon, from the shared shift tokens (./shift).
+  morning: SHIFT_STYLE.Morning.chip,
+  afternoon: SHIFT_STYLE.Afternoon.chip,
+  night: SHIFT_STYLE.Night.chip,
 }
-
-const SHIFT_ICON: Partial<Record<ChipTone, typeof Sun>> = { morning: Sun, afternoon: CloudSun, night: Moon }
 
 export function Chip({
   children,
@@ -45,7 +42,7 @@ export function Chip({
   icon?: ReactNode
   className?: string
 }) {
-  const ShiftIcon = SHIFT_ICON[tone]
+  const shift = SHIFT_OF[tone]
   return (
     <span
       className={cn(
@@ -54,7 +51,7 @@ export function Chip({
         className,
       )}
     >
-      {icon ?? (ShiftIcon && <ShiftIcon className="w-3 h-3 shrink-0 text-ink-muted" aria-hidden="true" />)}
+      {icon ?? (shift && <ShiftIcon shift={shift} />)}
       {children}
     </span>
   )

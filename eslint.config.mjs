@@ -15,6 +15,12 @@ const config = [
       // upstream so it can be re-generated. Linting it would mean either editing
       // generated code or carrying a wall of suppressions.
       "components/ui/**",
+      // Installed AI agent skills (gitignored tooling, not app code). Flat config
+      // does not read .gitignore, and the skills' bundled demo scripts tripped 15
+      // rules-of-hooks errors, failing `npm run lint` and CI.
+      ".agents/**",
+      ".claude/**",
+      ".playwright-mcp/**",
     ],
   },
   ...nextCoreWebVitals,

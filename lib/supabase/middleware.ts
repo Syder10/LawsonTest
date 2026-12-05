@@ -56,7 +56,13 @@ export async function updateSession(request: NextRequest) {
     } = await supabase.auth.getUser()
 
     // Protect all routes except the landing page and login page
-    const isPublicRoute = request.nextUrl.pathname === '/' || request.nextUrl.pathname.startsWith('/login')
+    // The web app manifest is public too: the login page links it, and a signed-out
+    // visitor was redirected to /login for it — the browser got HTML, failed to parse
+    // it ("Manifest: Line 1, column 1, Syntax error"), and "install app" broke.
+    const isPublicRoute =
+        request.nextUrl.pathname === '/' ||
+        request.nextUrl.pathname.startsWith('/login') ||
+        request.nextUrl.pathname === '/manifest.webmanifest'
 
     // Also allow API routes related to public things if needed, or webhooks
     const isApiRoute = request.nextUrl.pathname.startsWith('/api/')

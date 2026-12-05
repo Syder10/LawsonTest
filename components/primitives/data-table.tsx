@@ -145,7 +145,13 @@ export function DataTable<T>({
                 primary.cell(row)
               )}
             </div>
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+            {/* Values sit directly under their labels. Cells are written for the
+                desktop table, where a numeric column right-aligns (`items-end`,
+                `text-right`); reused here unchanged, a figure floated to the far side
+                of its half of the card, away from its own label, which made every
+                card look wider and emptier than it was (screenshots, 2026-12). The
+                arbitrary variants out-specify those classes inside the card only. */}
+            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2 [&_.items-end]:items-start [&_.text-right]:text-left [&_.justify-end]:justify-start">
               {rest.map((c) => (
                 <div key={c.key} className={cn("min-w-0", c.interactive && "relative z-10")}>
                   {/* NOT truncated. `truncate` implies white-space: nowrap, which on a
@@ -153,7 +159,7 @@ export function DataTable<T>({
                       stacks two lines (a figure plus its unit, or "1 day of data"):
                       the lines collapsed onto one and ran out of the card. Wrapping
                       makes the card taller, which is free; clipped data is not. */}
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-muted break-words">
+                  <dt className="text-xs font-semibold text-ink-muted break-words">
                     {c.header}
                   </dt>
                   <dd className={cn("text-sm text-ink-secondary break-words", c.numeric && "tnum")}>

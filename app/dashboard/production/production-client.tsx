@@ -203,10 +203,10 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
               key="overview-scope"
               className="space-y-5"
             >
-              {/* Finished goods: cumulative warehouse balance */}
+              {/* Product stock available: cumulative warehouse balance */}
               <div className="grid grid-cols-2 gap-3">
                 <StatTile
-                  label="Bitters — on hand"
+                  label="Bitters stock available"
                   value={overview.finishedGoods.bitters}
                   unit="ctn"
                   sub="all-time balance, not the filtered window"
@@ -214,7 +214,7 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
                   accent="bitters"
                 />
                 <StatTile
-                  label="Ginger — on hand"
+                  label="Ginger stock available"
                   value={overview.finishedGoods.ginger}
                   unit="ctn"
                   sub="all-time balance, not the filtered window"

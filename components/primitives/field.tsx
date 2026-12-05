@@ -140,18 +140,18 @@ const CHOICE_TONE_CHECKED: Record<ChoiceTone, { box: string; accent: string }> =
     box: "has-[:checked]:border-series-ginger has-[:checked]:bg-series-ginger/10",
     accent: "accent-[var(--series-ginger)]",
   },
-  // Shifts take the brand checked state — see Chip for why the shift hues went.
+  // Shift identity, from the shared shift tokens (globals.css --shift-*).
   morning: {
-    box: "has-[:checked]:border-brand has-[:checked]:bg-brand-subtle",
-    accent: "accent-[var(--brand)]",
+    box: "has-[:checked]:border-shift-morning has-[:checked]:bg-shift-morning-subtle",
+    accent: "accent-[var(--shift-morning)]",
   },
   afternoon: {
-    box: "has-[:checked]:border-brand has-[:checked]:bg-brand-subtle",
-    accent: "accent-[var(--brand)]",
+    box: "has-[:checked]:border-shift-afternoon has-[:checked]:bg-shift-afternoon-subtle",
+    accent: "accent-[var(--shift-afternoon)]",
   },
   night: {
-    box: "has-[:checked]:border-brand has-[:checked]:bg-brand-subtle",
-    accent: "accent-[var(--brand)]",
+    box: "has-[:checked]:border-shift-night has-[:checked]:bg-shift-night-subtle",
+    accent: "accent-[var(--shift-night)]",
   },
 }
 

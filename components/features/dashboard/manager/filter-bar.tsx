@@ -284,7 +284,7 @@ export function FilterBar({
 
       {/* ── SCOPING DISCLAIMER ───────────────────────────────────────────── */}
       <p className="text-xs text-ink-muted leading-tight px-1">
-        Note: Finished goods on hand is an all-time balance. Material remaining stock is current as of today; shift and date filters scope consumption and department metrics.
+        Note: Product stock available is an all-time balance. Material remaining stock is current as of today; shift and date filters scope consumption and department metrics.
       </p>
 
       {/* ── MOBILE FILTERS SHEET ─────────────────────────────────────────── */}

@@ -27,5 +27,26 @@ yarn-error.log*
 next-env.d.ts
 node_modules/
 
-# macOS
+# OS clutter
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# test coverage, logs
+/coverage
+*.log
+
+# Local browser-check artifacts (Playwright MCP screenshots and logs)
+.playwright-mcp/
+
+# AI agent tooling — installed skills, not app code. ~1,650 files / 39 MB of
+# third-party skill packages under .agents/skills, linked into .claude/skills.
+# skills-lock.json stays committed: it records which skills (and which upstream
+# commit) to reinstall, the way package-lock.json does for node_modules.
+.agents/
+.claude/skills/
+.claude/settings.local.json
+
+# Supabase CLI local state
+/supabase/.temp/
+/supabase/.branches/

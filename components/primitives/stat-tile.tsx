@@ -1,7 +1,6 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { Card } from "./card"
-import { Eyebrow } from "./text"
 
 // ============================================================================
 // StatTile — the "figure is the chart" form.
@@ -71,21 +70,23 @@ export function StatTile({
   return (
     <Card className={cn("relative", className)}>
       <span className={cn("absolute left-0 top-3 bottom-3 w-0.5 rounded-full", ACCENT[accent])} aria-hidden="true" />
-      <div className="p-4 pl-5">
+      <div className="p-3.5 pl-4 sm:p-4 sm:pl-5">
         <div className="flex items-start justify-between gap-2">
-          {/* NOT truncated. These tiles sit two-across on a 360px phone, which leaves
-              ~140px of label — and an uppercase, wide-tracked label like "ALCOHOL
-              TRANSFERRED" needs more than that, so truncating clipped it mid-word on
-              the screen the app is mostly used on. Tracking tightens on mobile and the
-              label wraps instead. */}
-          <Eyebrow className="tracking-wide sm:tracking-widest break-words">{label}</Eyebrow>
-          {icon && <span className="text-ink-muted shrink-0">{icon}</span>}
+          {/* Sentence case, not an uppercase wide-tracked eyebrow. Two-across on a
+              phone a tile has ~140px of label, and "BITTERS FINISHED GOODS" in tracked
+              capitals needed two lines — so tiles in the same row came out different
+              heights (seen in screenshots, 2026-12). Lowercase is ~30% narrower and
+              still wraps rather than truncating if it must. */}
+          <p className="text-xs font-semibold text-ink-muted break-words">{label}</p>
+          {icon && <span className="text-ink-muted shrink-0 [&_svg]:h-4 [&_svg]:w-4">{icon}</span>}
         </div>
         {/* text-xl until sm for the same reason: a five-digit figure plus its unit does
             not fit a half-width tile at text-2xl. */}
-        <p className="mt-1.5 text-xl sm:text-2xl font-bold text-ink-primary leading-none break-words">
+        <p className="mt-1 text-xl sm:text-2xl font-bold text-ink-primary leading-tight break-words">
           {shown}
-          {unit && <span className="ml-1 text-sm font-semibold text-ink-muted">{unit}</span>}
+          {/* nowrap: a unit may drop to the next line whole, never split inside the
+              word — "btl/day" broke as "btl/da" + "y" in a seven-across row. */}
+          {unit && <span className="ml-1 inline-block whitespace-nowrap text-sm font-semibold text-ink-muted">{unit}</span>}
         </p>
         {delta && (
           <p className={cn("mt-1 text-xs font-semibold", deltaTone)}>

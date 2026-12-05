@@ -77,8 +77,9 @@ export function Tabs<K extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      // Wraps rather than scrolling sideways — on a 360px phone four tabs take two rows,
-      // which reads fine; a horizontally scrolling strip hides tabs nobody discovers.
+      // Wraps rather than scrolling sideways. Icons drop below `sm` and padding tightens,
+      // so four tabs take two rows on a 390px phone instead of three (screenshot, 2026-12);
+      // a horizontally scrolling strip would hide tabs nobody discovers.
       className={cn("flex flex-wrap gap-x-1 border-b border-hairline", className)}
     >
       {items.map((t) => {
@@ -98,7 +99,7 @@ export function Tabs<K extends string>({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(t.key)}
             className={cn(
-              "relative -mb-px flex min-h-11 items-center gap-2 px-3 sm:px-4 text-sm font-semibold transition-colors",
+              "relative -mb-px flex min-h-11 items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 text-sm font-semibold transition-colors",
               "rounded-t-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40",
               // The underline is a 2px rule on the selected tab's own bottom edge,
               // overlapping the list's hairline so the two never read as separate lines.
@@ -109,7 +110,7 @@ export function Tabs<K extends string>({
             )}
           >
             {t.icon && (
-              <span className={cn("shrink-0 [&_svg]:h-4 [&_svg]:w-4", selected ? "text-brand" : "text-ink-muted")} aria-hidden="true">
+              <span className={cn("hidden sm:inline-flex shrink-0 [&_svg]:h-4 [&_svg]:w-4", selected ? "text-brand" : "text-ink-muted")} aria-hidden="true">
                 {t.icon}
               </span>
             )}
