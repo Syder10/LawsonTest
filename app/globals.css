@@ -453,6 +453,23 @@
   animation: float 6s var(--ease-in-out) infinite;
 }
 
+/* LiveIndicator: one soft ring each time fresh figures arrive (remounted per
+   refresh, so it plays once, never loops). Opacity + transform only. */
+@keyframes live-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+
+.animate-live-pulse {
+  animation: live-pulse 900ms var(--ease-out) both;
+}
+
 .animate-logo-reveal {
   animation: logo-reveal 900ms var(--ease-out) forwards;
 }
@@ -507,6 +524,12 @@
   }
   .animate-float {
     animation: none;
+  }
+  /* The ring would otherwise sit visible at its start frame; hide it — the dot
+     and the words still say "Live". */
+  .animate-live-pulse {
+    animation: none;
+    opacity: 0;
   }
 }
 

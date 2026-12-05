@@ -24,6 +24,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  LiveIndicator,
   PageHeader,
   StatTile,
   StatusBadge,
@@ -52,9 +53,19 @@ export function StockDashboard() {
   const [searchQuery, setSearchQuery] = useState("")
   const [urgencyFilter, setUrgencyFilter] = useState<"all" | "critical" | "warning">("all")
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(false)
+  // Live state for the indicator beside "Product stock available".
+  const [syncedAt, setSyncedAt] = useState<Date | null>(null)
+  const [syncFailed, setSyncFailed] = useState(false)
+  const [syncCount, setSyncCount] = useState(0)
+
+  // `silent`: a background refresh. It shows no spinner, and if it fails it keeps
+  // the last good figures on screen and flags the indicator "Offline" — rather than
+  // swapping the whole page for an error card every time the plant Wi-Fi blinks.
+  const load = useCallback(async ({ silent = false }: { silent?: boolean } = {}) => {
+    if (!silent) {
+      setLoading(true)
+      setError(false)
+    }
     const today = iso(new Date())
     try {
       const res = await fetch(`/api/procurement/report?from=${ALL_TIME_FROM}&to=${today}`)
@@ -68,17 +79,33 @@ export function StockDashboard() {
           setDispatched((d.totals ?? []).reduce((s, t) => s + t.cartons, 0))
         }
       } catch {
-        /* silent — dispatched stays null */
+        /* silent — dispatched stays as it was */
       }
+      setSyncedAt(new Date())
+      setSyncFailed(false)
+      setSyncCount((n) => n + 1)
     } catch {
-      setError(true)
+      if (silent) setSyncFailed(true)
+      else setError(true)
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
+  // Live: refresh every 60s — the stock page's cadence — but only while the tab is
+  // visible (no point polling a phone in a pocket), and at once when it comes back,
+  // so returning to the screen never shows figures from an hour ago as "live".
   useEffect(() => {
     void load()
+    const tick = () => {
+      if (document.visibilityState === "visible") void load({ silent: true })
+    }
+    const iv = setInterval(tick, 60_000)
+    document.addEventListener("visibilitychange", tick)
+    return () => {
+      clearInterval(iv)
+      document.removeEventListener("visibilitychange", tick)
+    }
   }, [load])
 
   const materials = useMemo(
@@ -114,9 +141,6 @@ export function StockDashboard() {
     : critical === 0 && low === 0
       ? "Every raw material is above its reorder level."
       : [critical > 0 && `${critical} raw material${critical === 1 ? "" : "s"} to restock now`, low > 0 && `${low} to reorder soon`].filter(Boolean).join(" · ")
-  const updated = report?.last_updated
-    ? new Date(report.last_updated).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-    : null
 
   return (
     // No entrance animation. This is the stock office's home screen, opened many
@@ -128,12 +152,11 @@ export function StockDashboard() {
           status && (
             <>
               {status}
-              {updated && <span className="text-ink-muted"> · Updated {updated}</span>}
             </>
           )
         }
         actions={
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+          <Button variant="outline" size="sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
             Refresh
           </Button>
@@ -146,7 +169,7 @@ export function StockDashboard() {
             icon={<AlertCircle className="h-6 w-6 text-critical" aria-hidden="true" />}
             title="Stock didn’t load"
             description="Check the connection and try again."
-            action={<Button onClick={load}>Try again</Button>}
+            action={<Button onClick={() => void load()}>Try again</Button>}
           />
         </Card>
       )}
@@ -158,9 +181,14 @@ export function StockDashboard() {
           (migration 0014, PRD §3.3). Was labelled "finished goods", which nobody here
           calls it. Every tile carries the same three lines so a row stays one height. */}
       <section aria-labelledby="product-stock-heading" className="space-y-3">
-        <h2 id="product-stock-heading" className="text-base font-bold text-ink-primary">
-          Product stock available
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="product-stock-heading" className="text-base font-bold text-ink-primary">
+            Product stock available
+          </h2>
+          {/* Honest live state: refreshes every 60s while visible (see the effect
+              above); goes "Offline" if a refresh fails. */}
+          {report && <LiveIndicator updatedAt={syncedAt} offline={syncFailed} pulseKey={syncCount} />}
+        </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatTile label="Bitters available" value={report?.finishedGoods.bitters ?? "—"} unit="ctn" sub="Ready to dispatch" accent="bitters" />
           <StatTile label="Ginger available" value={report?.finishedGoods.ginger ?? "—"} unit="ctn" sub="Ready to dispatch" accent="ginger" />

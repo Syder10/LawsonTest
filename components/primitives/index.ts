@@ -8,6 +8,7 @@
 //   import { Card, StatTile, DataTable } from "@/components/primitives"
 
 export { Card, CardHeader } from "./card"
+export { LiveIndicator } from "./live-indicator"
 export { Chip } from "./chip"
 export { DataTable, type Column } from "./data-table"
 export { EmptyState } from "./empty-state"
