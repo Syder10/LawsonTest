@@ -1,5 +1,6 @@
 import { createServerSupabase } from "@/lib/supabase/server"
 import { redirect } from "next/navigation"
+import { cookies } from "next/headers"
 import Link from "next/link"
 import { LogOut } from "lucide-react"
 import Image from "next/image"
@@ -9,6 +10,7 @@ import { ThemeToggle } from "@/components/features/shared/theme-toggle"
 import { BottomTabs, HeaderNav } from "@/components/features/shared/app-nav"
 import { SideNav } from "@/components/features/shared/side-nav"
 import { Chip } from "@/components/primitives"
+import { SIDENAV_COLLAPSED_COOKIE } from "@/lib/ui-prefs"
 
 export default async function DashboardLayout({
     children,
@@ -30,6 +32,8 @@ export default async function DashboardLayout({
     // Roles with a desktop sidebar (the stock office) drop the header nav, which the
     // sidebar replaces, and lay the page out beside it. Phones keep the bottom tabs.
     const sideNav = sideNavFor(profile.role)
+    // Read on the server so a collapsed sidebar renders collapsed from the first paint.
+    const sideNavCollapsed = (await cookies()).get(SIDENAV_COLLAPSED_COOKIE)?.value === "1"
 
     return (
         <div className="min-h-dvh bg-surface-page flex flex-col font-sans">
@@ -69,7 +73,7 @@ export default async function DashboardLayout({
                 card of every page sits underneath it. */}
             {sideNav ? (
                 <div className="flex-1 flex">
-                    <SideNav sections={sideNav} title={roleLabel(profile.role)} />
+                    <SideNav sections={sideNav} title={roleLabel(profile.role)} defaultCollapsed={sideNavCollapsed} />
                     {/* min-w-0 lets wide tables scroll inside the page instead of
                         pushing the sidebar off screen. */}
                     <main className="flex-1 min-w-0 p-4 sm:p-6 md:p-8 pb-20 md:pb-8 print:p-0">
