@@ -72,7 +72,7 @@ export function DispatchForm() {
   }
 
   return (
-    <div className="space-y-5 max-w-xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-xl mx-auto">
       <PageHeader title="New dispatch" description="Log an outbound load" backHref="/dashboard/stock/dispatch" />
 
       <Card padded className="space-y-4">

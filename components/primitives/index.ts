@@ -15,4 +15,6 @@ export { Choice, Field, NumberInput, Select, TextArea, TextInput, type ChoiceTon
 export { PageHeader } from "./page-header"
 export { StatTile, compact } from "./stat-tile"
 export { StatusBadge } from "./status-badge"
+export { Tabs, tabPanelProps, type TabItem } from "./tabs"
 export { Eyebrow, SectionTitle } from "./text"
+export { ToggleChip } from "./toggle-chip"

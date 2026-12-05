@@ -42,13 +42,13 @@ function TooltipCard({ active, payload, label }: any) {
       <div className="flex items-center justify-between gap-2 mb-1">
         <p className="font-bold text-ink-primary">{label}</p>
         {point?.noWorkReason && (
-          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+          <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-warning-subtle text-warning-ink border border-warning/30">
             No Work
           </span>
         )}
       </div>
       {point?.noWorkReason && (
-        <p className="text-[11px] text-amber-700 dark:text-amber-300 mb-1.5 font-medium">
+        <p className="text-xs text-warning-ink mb-1.5 font-medium">
           {point.noWorkReason}
         </p>
       )}
@@ -104,7 +104,7 @@ export function ProductionTrend({
               <div
                 role="radiogroup"
                 aria-label="Metric series"
-                className="inline-flex rounded-lg border border-hairline overflow-hidden text-[11px] font-bold"
+                className="inline-flex rounded-lg border border-hairline overflow-hidden text-xs font-bold"
               >
                 {(
                   [
@@ -134,7 +134,7 @@ export function ProductionTrend({
             <div
               role="radiogroup"
               aria-label="Time grouping"
-              className="inline-flex rounded-lg border border-hairline overflow-hidden text-[11px] font-bold"
+              className="inline-flex rounded-lg border border-hairline overflow-hidden text-xs font-bold"
             >
               {(
                 [
@@ -272,7 +272,7 @@ export function GroupBreakdown({
                   role="radio"
                   aria-checked={isGroup}
                   onClick={() => setViewMode("group")}
-                  className={`h-7 px-2 text-[11px] font-semibold transition-colors ${
+                  className={`h-7 px-2 text-xs font-semibold transition-colors ${
                     isGroup ? "bg-brand-subtle text-brand-subtle-ink" : "text-ink-muted hover:text-ink-secondary"
                   }`}
                 >
@@ -283,7 +283,7 @@ export function GroupBreakdown({
                   role="radio"
                   aria-checked={!isGroup}
                   onClick={() => setViewMode("shift")}
-                  className={`h-7 px-2 text-[11px] font-semibold transition-colors ${
+                  className={`h-7 px-2 text-xs font-semibold transition-colors ${
                     !isGroup ? "bg-brand-subtle text-brand-subtle-ink" : "text-ink-muted hover:text-ink-secondary"
                   }`}
                 >

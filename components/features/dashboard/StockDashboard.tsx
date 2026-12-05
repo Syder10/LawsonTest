@@ -2,36 +2,35 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react"
 import Link from "next/link"
-import { motion, AnimatePresence } from "framer-motion"
 import {
-  RefreshCw,
-  Loader2,
   AlertCircle,
-  AlertTriangle,
-  PackageCheck,
-  Send,
-  ClipboardList,
-  Truck,
-  Warehouse,
-  Factory,
-  ChevronRight,
-  ArrowUpRight,
-  Boxes,
-  RotateCcw,
   Calendar,
+  ChevronRight,
+  Factory,
   Gift,
+  PackageCheck,
+  RefreshCw,
+  RotateCcw,
   Search,
-  CheckCircle2,
-  SlidersHorizontal,
-  Layers,
   Sheet,
+  Truck,
 } from "lucide-react"
 import { fmt, fmt1 } from "@/components/features/dashboard/manager/viz"
 import { byUrgency } from "@/lib/domain/stock-status"
 import type { ProcurementMaterialStatus } from "@/lib/domain/stock-status"
 import type { DispatchTotal } from "@/lib/domain/dispatch"
 import { ALL_TIME_FROM } from "@/lib/domain/date-window"
-import { Card, CardHeader, EmptyState, StatTile } from "@/components/primitives"
+import {
+  Card,
+  CardHeader,
+  EmptyState,
+  PageHeader,
+  StatTile,
+  StatusBadge,
+  TextInput,
+  ToggleChip,
+} from "@/components/primitives"
+import { Button } from "@/components/ui/button"
 
 interface Report {
   materials: ProcurementMaterialStatus[]
@@ -45,24 +44,7 @@ interface DispatchSummary {
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.08 },
-  },
-}
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 12 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.35, ease: "easeOut" as const },
-  },
-}
-
-export function StockDashboard({ userName }: { userName: string | null }) {
+export function StockDashboard() {
   const [report, setReport] = useState<Report | null>(null)
   const [dispatched, setDispatched] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
@@ -99,9 +81,6 @@ export function StockDashboard({ userName }: { userName: string | null }) {
     void load()
   }, [load])
 
-  const hour = new Date().getHours()
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-
   const materials = useMemo(
     () => (report ? [...report.materials].sort(byUrgency) : []),
     [report],
@@ -114,10 +93,9 @@ export function StockDashboard({ userName }: { userName: string | null }) {
   )
 
   const filteredAttention = useMemo(() => {
+    const q = searchQuery.toLowerCase()
     return attention.filter((m) => {
-      const matchesSearch =
-        m.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        m.unit.toLowerCase().includes(searchQuery.toLowerCase())
+      const matchesSearch = m.label.toLowerCase().includes(q) || m.unit.toLowerCase().includes(q)
       if (!matchesSearch) return false
       if (urgencyFilter === "critical") return m.level === "red"
       if (urgencyFilter === "warning") return m.level === "yellow"
@@ -125,488 +103,188 @@ export function StockDashboard({ userName }: { userName: string | null }) {
     })
   }, [attention, searchQuery, urgencyFilter])
 
+  // The status line IS the summary. It replaced a dark hero banner carrying a
+  // time-of-day greeting, a "Stock Operations Hub" pill and a sentence describing the
+  // stock officer's own job back to them. The dark gradient is reserved for the
+  // supervisor home (.hero-panel in globals.css); copying it here diluted it.
+  const status = !report
+    ? loading
+      ? "Loading stock…"
+      : null
+    : critical === 0 && low === 0
+      ? "Every material is above its reorder level."
+      : [critical > 0 && `${critical} to restock now`, low > 0 && `${low} to reorder soon`].filter(Boolean).join(" · ")
+  const updated = report?.last_updated
+    ? new Date(report.last_updated).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+    : null
+
   return (
-    <motion.div
-      className="space-y-6 pb-12"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
-    >
-      {/* Hero Banner */}
-      <motion.div
-        variants={itemVariants}
-        className="hero-panel relative overflow-hidden rounded-3xl p-6 shadow-md border border-white/10 sm:p-7"
-      >
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0 max-w-xl">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold tracking-wider uppercase text-white/80">
-                <Warehouse className="h-3.5 w-3.5" />
-                Stock Operations Hub
-              </span>
-              <span className="text-xs text-white/60 font-medium">·</span>
-              <span className="text-xs text-white/70">{greeting}</span>
-            </div>
-
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              {loading && !report ? (
-                <span className="inline-block h-8 w-44 rounded-lg bg-white/15 animate-pulse" />
-              ) : (
-                userName || "Stock Officer"
-              )}
-            </h1>
-            <p className="mt-1 text-sm text-white/70">
-              Managing plant raw materials, finished stock inventory, and branch distribution.
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {!loading && report && (
-                <>
-                  {critical > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-critical/40 bg-critical/20 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                      <span className="relative flex h-2 w-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-critical opacity-75" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-critical" />
-                      </span>
-                      {critical} Material{critical === 1 ? "" : "s"} at Critical Level
-                    </span>
-                  ) : null}
-
-                  {low > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/20 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                      <AlertTriangle className="h-3 w-3" />
-                      {low} to Reorder Soon
-                    </span>
-                  ) : null}
-
-                  {critical === 0 && low === 0 ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-good/40 bg-good/20 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      All Materials Healthy
-                    </span>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <button
-              onClick={load}
-              disabled={loading}
-              className="flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white backdrop-blur-sm transition-all hover:bg-white/20 active:scale-95 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-              Sync Data
-            </button>
-          </div>
-        </div>
-
-        {/* Decorative background glow */}
-        <div className="pointer-events-none absolute -right-12 -bottom-12 h-64 w-64 rounded-full bg-white/5 blur-3xl" />
-      </motion.div>
+    // No entrance animation. This is the stock office's home screen, opened many
+    // times a shift; a staggered fade-in on every visit only delays the figures.
+    <div className="space-y-6 pb-12">
+      <PageHeader
+        title="Stock office"
+        description={
+          status && (
+            <>
+              {status}
+              {updated && <span className="text-ink-muted"> · Updated {updated}</span>}
+            </>
+          )
+        }
+        actions={
+          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+            Refresh
+          </Button>
+        }
+      />
 
       {error && (
         <Card>
           <EmptyState
-            icon={<AlertCircle className="h-6 w-6 text-critical" />}
-            title="Failed to load stock data"
-            description="The live stock report could not be retrieved. Please check your network and try again."
-            action={
-              <button
-                onClick={load}
-                className="h-10 rounded-xl bg-brand-solid px-5 text-sm font-bold text-brand-ink transition-transform active:scale-95"
-              >
-                Retry Connection
-              </button>
-            }
+            icon={<AlertCircle className="h-6 w-6 text-critical" aria-hidden="true" />}
+            title="Stock didn’t load"
+            description="Check the connection and try again."
+            action={<Button onClick={load}>Try again</Button>}
           />
         </Card>
       )}
 
-      {/* Primary KPI Status Grid */}
-      <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatTile
-          label="Restock Now"
-          value={report ? critical : "—"}
-          unit="items"
-          icon={<AlertCircle className="h-5 w-5" />}
-          accent={critical > 0 ? "critical" : "neutral"}
-        />
-        <StatTile
-          label="Reorder Soon"
-          value={report ? low : "—"}
-          unit="items"
-          icon={<AlertTriangle className="h-5 w-5" />}
-          accent={low > 0 ? "warning" : "neutral"}
-        />
-        <StatTile
-          label="Bitters Finished"
-          value={report?.finishedGoods.bitters ?? "—"}
-          unit="ctn"
-          icon={<Warehouse className="h-5 w-5" />}
-          accent="bitters"
-        />
-        <StatTile
-          label="Ginger Finished"
-          value={report?.finishedGoods.ginger ?? "—"}
-          unit="ctn"
-          icon={<Warehouse className="h-5 w-5" />}
-          accent="ginger"
-        />
-      </motion.div>
-
-      {/* Production & Activity Overview */}
-      <motion.div variants={itemVariants} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <StatTile
-          label="Total Produced"
-          value={report?.produced.total ?? "—"}
-          unit="cartons"
-          sub="all-time production"
-          icon={<Factory className="h-5 w-5" />}
-          accent="brand"
-        />
-        <StatTile
-          label="Total Dispatched"
-          value={dispatched ?? "—"}
-          unit="cartons"
-          sub="dispatched to branches"
-          icon={<Truck className="h-5 w-5" />}
-          accent="neutral"
-        />
-        <StatTile
-          label="Tracked Materials"
-          value={report ? materials.length : "—"}
-          unit="active items"
-          sub="monitored in ledger"
-          icon={<Boxes className="h-5 w-5" />}
-          accent="neutral"
-        />
-      </motion.div>
-
-      {/* Quick Actions Hub: Organized by Functional Areas */}
-      <motion.div variants={itemVariants} className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-ink-primary">Stock Workflow Center</h2>
-          <span className="text-xs text-ink-muted">Direct operational controls</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Movement & Floor Operations */}
-          <div className="rounded-2xl border border-border-subtle bg-surface-card p-5 shadow-sm">
-            <div className="mb-3.5 flex items-center justify-between border-b border-border-subtle pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-primary/10 text-brand-primary">
-                  <Send className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-ink-primary">Physical Stock Operations</h3>
-                  <p className="text-xs text-ink-muted">Inbound, outbound, returns & movements</p>
-                </div>
-              </div>
+      {/* What needs buying first — the reason this screen is opened. It used to sit
+          last, under eight navigation tiles. */}
+      <Card>
+        <CardHeader title="Needs restocking" hint="At or below reorder level, by days of cover" />
+        <div className="p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
+              <ToggleChip pressed={urgencyFilter === "all"} onClick={() => setUrgencyFilter("all")}>
+                All ({attention.length})
+              </ToggleChip>
+              <ToggleChip tone="critical" pressed={urgencyFilter === "critical"} onClick={() => setUrgencyFilter("critical")}>
+                Restock now ({critical})
+              </ToggleChip>
+              <ToggleChip tone="warning" pressed={urgencyFilter === "warning"} onClick={() => setUrgencyFilter("warning")}>
+                Reorder soon ({low})
+              </ToggleChip>
             </div>
-
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Link
-                href="/dashboard/stock/receipts"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <Send className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Log Receipts & Issues</span>
-                  <span className="block text-xs text-ink-muted">Raw materials & PPE</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/stock/dispatch"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <Truck className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Dispatch Loads</span>
-                  <span className="block text-xs text-ink-muted">Branch deliveries</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/stock/returns"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <RotateCcw className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Product Returns</span>
-                  <span className="block text-xs text-ink-muted">Repack & spoilage logs</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/stock/donations"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <Gift className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Donations & Samples</span>
-                  <span className="block text-xs text-ink-muted">Promotional outgoings</span>
-                </div>
-              </Link>
+            <div className="relative w-full sm:w-60">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+              <TextInput
+                type="search"
+                aria-label="Search materials"
+                placeholder="Search materials"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
             </div>
           </div>
 
-          {/* Audit, Reports & Verification */}
-          <div className="rounded-2xl border border-border-subtle bg-surface-card p-5 shadow-sm">
-            <div className="mb-3.5 flex items-center justify-between border-b border-border-subtle pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                  <Calendar className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-ink-primary">Audit, Reports & Governance</h3>
-                  <p className="text-xs text-ink-muted">Reconciliation & counts</p>
-                </div>
-              </div>
+          {loading && !report ? (
+            <div className="space-y-2 pt-4" aria-busy="true">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-16 animate-pulse rounded-xl bg-surface-sunken" />
+              ))}
             </div>
+          ) : filteredAttention.length === 0 ? (
+            <EmptyState
+              compact
+              icon={<PackageCheck className="h-6 w-6 text-good" aria-hidden="true" />}
+              title={searchQuery ? "No materials match" : "Nothing needs restocking"}
+              description={searchQuery ? "Clear the search or pick another filter." : "Every material is above its reorder level."}
+            />
+          ) : (
+            <ul className="mt-3 -mx-2 divide-y divide-hairline">
+              {filteredAttention.map((m) => (
+                <li key={m.key}>
+                  {/* Hover is a fill, not a nudge: the rows used to slide 2px on a
+                      per-row framer animation, which moved the figures being read.
+                      StatusBadge, not a coloured dot: status is never colour alone. */}
+                  <Link
+                    href={`/dashboard/stock/material/${m.key}`}
+                    className="group flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl px-2 py-3 transition-colors hover:bg-surface-sunken"
+                  >
+                    <div className="flex items-center gap-3">
+                      <StatusBadge level={m.level} />
+                      <div>
+                        <span className="block text-sm font-bold text-ink-primary">{m.label}</span>
+                        <span className="block text-xs text-ink-muted">
+                          {fmt(m.remaining)} {m.unit} on hand
+                          {m.breakdown ? ` · ${m.breakdown}` : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="ml-auto flex items-center gap-3">
+                      <div className="text-right">
+                        <span className={`block text-sm font-bold tnum ${m.level === "red" ? "text-critical-ink" : "text-warning-ink"}`}>
+                          {m.operatingDaysLeft === null ? "—" : `${fmt1(m.operatingDaysLeft)} days`}
+                        </span>
+                        <span className="block text-xs text-ink-muted">of cover</span>
+                      </div>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-ink-muted transition-colors group-hover:text-ink-primary" aria-hidden="true" />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Link
-                href="/dashboard/stock/monthly-report"
-                className="group flex flex-col justify-between rounded-xl border-2 border-brand-primary/30 bg-brand-primary/[0.03] p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-primary text-white">
-                    <Calendar className="h-4 w-4" />
-                  </div>
-                  <span className="rounded-full bg-brand-primary/10 px-2 py-0.5 text-[10px] font-bold text-brand-primary">
-                    Core Report
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Monthly Stock Report</span>
-                  <span className="block text-xs text-ink-muted">Executive reconciliation</span>
-                </div>
-              </Link>
-
+          {report && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
+              <span className="text-xs text-ink-muted">
+                {filteredAttention.length} of {attention.length} shown
+              </span>
               <Link
                 href="/dashboard/stock"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand-solid underline-offset-4 hover:underline"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <ClipboardList className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Stock and Material Level</span>
-                  <span className="block text-xs text-ink-muted">Balances & reconciliations</span>
-                </div>
-              </Link>
-
-              {/* Phones have no sidebar, so the stock office's daily sheet is linked here
-                  too. This dashboard is the stock role's alone, as is the sheet. */}
-              <Link
-                href="/dashboard/stock/packaging"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <Factory className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Packaging Analysis</span>
-                  <span className="block text-xs text-ink-muted">Cartons produced by day, shift and group</span>
-                </div>
-              </Link>
-
-              <Link
-                href="/dashboard/stock/distribution"
-                className="group flex flex-col justify-between rounded-xl border border-border-subtle bg-surface-base p-3.5 transition-all hover:border-brand-primary hover:shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-surface-elevated text-ink-primary group-hover:bg-brand-primary group-hover:text-white transition-colors">
-                    <Sheet className="h-4 w-4" />
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-ink-muted group-hover:translate-x-0.5 transition-transform" />
-                </div>
-                <div className="mt-3">
-                  <span className="block text-sm font-bold text-ink-primary">Daily Distribution Analysis</span>
-                  <span className="block text-xs text-ink-muted">Produced, distributed, returned and closing balance, day by day</span>
-                </div>
+                All materials
+                <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
-          </div>
+          )}
         </div>
-      </motion.div>
+      </Card>
 
-      {/* Materials Needing Attention Section */}
-      <motion.div variants={itemVariants}>
-        <Card>
-          <div className="p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
-              <div>
-                <h3 className="text-base font-bold text-ink-primary">Stock Requiring Attention</h3>
-                <p className="text-xs text-ink-muted">
-                  Materials at or below reorder threshold based on recent daily burn
-                </p>
-              </div>
+      {/* Finished goods and movement, all time. "Tracked materials" was dropped — a
+          count of rows in the ledger, which nobody acts on. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label="Bitters finished goods" value={report?.finishedGoods.bitters ?? "—"} unit="ctn" accent="bitters" />
+        <StatTile label="Ginger finished goods" value={report?.finishedGoods.ginger ?? "—"} unit="ctn" accent="ginger" />
+        <StatTile label="Produced" value={report?.produced.total ?? "—"} unit="ctn" sub="All time" accent="neutral" />
+        <StatTile label="Dispatched" value={dispatched ?? "—"} unit="ctn" sub="All time" accent="neutral" />
+      </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {/* Filter Pills */}
-                <div className="flex items-center rounded-xl border border-border-subtle bg-surface-base p-1 text-xs font-semibold">
-                  <button
-                    onClick={() => setUrgencyFilter("all")}
-                    className={`rounded-lg px-2.5 py-1 transition-colors ${
-                      urgencyFilter === "all"
-                        ? "bg-brand-solid text-brand-ink"
-                        : "text-ink-secondary hover:text-ink-primary"
-                    }`}
-                  >
-                    All ({attention.length})
-                  </button>
-                  <button
-                    onClick={() => setUrgencyFilter("critical")}
-                    className={`rounded-lg px-2.5 py-1 transition-colors ${
-                      urgencyFilter === "critical"
-                        ? "bg-critical text-white"
-                        : "text-ink-secondary hover:text-ink-primary"
-                    }`}
-                  >
-                    Critical ({critical})
-                  </button>
-                  <button
-                    onClick={() => setUrgencyFilter("warning")}
-                    className={`rounded-lg px-2.5 py-1 transition-colors ${
-                      urgencyFilter === "warning"
-                        ? "bg-warning text-ink-primary font-bold"
-                        : "text-ink-secondary hover:text-ink-primary"
-                    }`}
-                  >
-                    Reorder Soon ({low})
-                  </button>
-                </div>
-
-                {/* Search */}
-                <div className="relative w-44 sm:w-56">
-                  <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-muted" />
-                  <input
-                    type="text"
-                    placeholder="Search material..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="h-8.5 w-full rounded-xl border border-border-subtle bg-surface-base pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand-primary focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {loading && !report ? (
-              <div className="space-y-2 py-4">
-                {[0, 1, 2].map((i) => (
-                  <div key={i} className="h-16 animate-pulse rounded-2xl bg-surface-sunken" />
-                ))}
-              </div>
-            ) : filteredAttention.length === 0 ? (
-              <EmptyState
-                compact
-                icon={<PackageCheck className="h-6 w-6 text-good" />}
-                title={searchQuery ? "No matching materials" : "Everything is stocked"}
-                description={
-                  searchQuery
-                    ? "Try a different search term or reset filter."
-                    : "No materials are currently at or below reorder level."
-                }
-              />
-            ) : (
-              <div className="mt-3 divide-y divide-border-subtle">
-                {filteredAttention.map((m) => {
-                  const isRed = m.level === "red"
-                  return (
-                    <motion.div
-                      key={m.key}
-                      whileHover={{ x: 2 }}
-                      transition={{ duration: 0.15 }}
-                    >
-                      <Link
-                        href={`/dashboard/stock/material/${m.key}`}
-                        className="group flex flex-wrap items-center justify-between gap-3 px-3 py-3.5 rounded-xl hover:bg-surface-sunken transition-colors"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span
-                            className={`flex h-3 w-3 shrink-0 rounded-full ${
-                              isRed ? "bg-critical ring-4 ring-critical/20" : "bg-warning ring-4 ring-warning/20"
-                            }`}
-                          />
-                          <div className="min-w-0">
-                            <span className="block text-sm font-bold text-ink-primary group-hover:text-brand-primary transition-colors">
-                              {m.label}
-                            </span>
-                            <span className="block text-xs text-ink-muted">
-                              {fmt(m.remaining)} {m.unit} on hand
-                              {m.breakdown ? ` · ${m.breakdown}` : ""}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-4 shrink-0">
-                          <div className="text-right">
-                            <span
-                              className={`block text-sm font-bold ${
-                                isRed ? "text-critical" : "text-amber-600 dark:text-amber-400"
-                              }`}
-                            >
-                              {m.operatingDaysLeft === null ? "—" : `${fmt1(m.operatingDaysLeft)} days`}
-                            </span>
-                            <span className="block text-[11px] font-medium text-ink-muted">
-                              operating cover left
-                            </span>
-                          </div>
-                          <ChevronRight className="h-4 w-4 text-ink-muted group-hover:text-ink-primary transition-colors" />
-                        </div>
-                      </Link>
-                    </motion.div>
-                  )
-                })}
-              </div>
-            )}
-
-            {report && (
-              <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3">
-                <span className="text-xs text-ink-muted">
-                  Showing {filteredAttention.length} of {attention.length} attention items
-                </span>
-                <Link
-                  href="/dashboard/stock"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-primary hover:underline"
-                >
-                  View full stock ledger <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            )}
-          </div>
-        </Card>
-      </motion.div>
-    </motion.div>
+      {/* Shortcuts — PHONES ONLY. The phone tab bar has just Home, Receive, Stock and
+          Profile, so below `md` this is the stock office's route to everything else;
+          from `md` up the sidebar lists all of it and this would only repeat it. It
+          replaces an eight-tile "Stock Workflow Center" shown at every width. */}
+      <nav aria-label="Stock office" className="md:hidden">
+        <h2 className="mb-2 text-sm font-bold text-ink-primary">Record and report</h2>
+        <ul className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+          {SHORTCUTS.map(({ href, Icon, label }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="flex min-h-12 items-center gap-3 rounded-xl border border-hairline bg-surface-card px-3 text-sm font-semibold text-ink-primary transition-[background-color,transform] duration-[var(--dur-press)] ease-[var(--ease-out)] hover:bg-surface-sunken active:scale-[0.97]"
+              >
+                <Icon className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   )
 }
+
+const SHORTCUTS = [
+  { href: "/dashboard/stock/dispatch", Icon: Truck, label: "Dispatch" },
+  { href: "/dashboard/stock/returns", Icon: RotateCcw, label: "Product returns" },
+  { href: "/dashboard/stock/donations", Icon: Gift, label: "Donations" },
+  { href: "/dashboard/stock/monthly-report", Icon: Calendar, label: "Monthly stock report" },
+  { href: "/dashboard/stock/packaging", Icon: Factory, label: "Packaging analysis" },
+  { href: "/dashboard/stock/distribution", Icon: Sheet, label: "Distribution analysis" },
+]

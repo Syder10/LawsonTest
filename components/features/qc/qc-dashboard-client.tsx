@@ -3,26 +3,18 @@
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import {
-  AlertCircle,
   AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
   ChevronRight,
-  Droplet,
   FileSpreadsheet,
   FlaskConical,
-  Layers,
   Loader2,
   Plus,
   RefreshCw,
   Settings2,
   ShieldAlert,
-  ShieldCheck,
-  SlidersHorizontal,
 } from "lucide-react"
 import {
   getQcRecordType,
-  QC_CATEGORIES,
   QC_STATUS_CONFIG,
   type QcStatus,
 } from "@/lib/domain/qc"
@@ -115,36 +107,24 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
   ]
 
   return (
-    <div className="space-y-6 animate-fade-in-up pb-16">
+    <div className="space-y-6 pb-16">
       <PageHeader
-        title={isManager ? "QC Executive Management Dashboard" : "Quality Control Operations"}
+        title={isManager ? "QC overview" : "Quality control"}
         description={
           isManager
-            ? "Compliance monitoring, exception tracking, and standards administration"
-            : "Quality inspection records for water, products, and raw materials"
+            ? "Out-of-range results, recent inspections and the standards they are checked against."
+            : "Inspection records for water, products and raw materials."
         }
         actions={
           <div className="flex items-center gap-2">
             <Link
               href="/dashboard/qc/new"
-              className="h-9 px-3 flex items-center gap-1.5 rounded-lg bg-brand-solid text-brand-ink text-xs font-bold hover:bg-brand-solid-hover transition-colors"
+              className="min-h-11 sm:min-h-9 px-3 flex items-center gap-1.5 rounded-xl bg-brand-solid text-brand-ink text-sm font-semibold hover:bg-brand-solid-hover transition-[background-color,transform] duration-[var(--dur-press)] active:scale-[0.97]"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New Inspection
+              <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New inspection
             </Link>
-            <Link
-              href="/dashboard/qc/history"
-              className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-card text-xs font-bold text-ink-secondary hover:border-brand transition-colors"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" aria-hidden="true" /> All Records
-            </Link>
-            {isManager && (
-              <Link
-                href="/dashboard/qc/standards"
-                className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-card text-xs font-bold text-ink-secondary hover:border-brand transition-colors"
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" /> Manage Standards
-              </Link>
-            )}
+            {/* History and standards are linked once, in the row of cards below — they
+                were also here, so each appeared twice on the same screen. */}
             <button
               onClick={load}
               disabled={loading}
@@ -159,69 +139,68 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
       {/* KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile
-          label="Total Records"
+          label="Records"
           value={statusCounts.total}
           unit="inspections"
           icon={<FlaskConical className="w-5 h-5" />}
           accent="brand"
         />
         <StatTile
-          label="In Range / Compliant"
+          label="In range"
           value={statusCounts.in_range}
           unit="passed"
           accent="neutral"
         />
         <StatTile
-          label="Active Exceptions"
+          label="Out of range"
           value={statusCounts.out_of_range + statusCounts.above_range + statusCounts.below_range}
-          unit="alerts"
-          icon={<ShieldAlert className="w-5 h-5 text-critical" />}
-          accent="critical"
+          unit="results"
+          icon={<ShieldAlert className="w-5 h-5" aria-hidden="true" />}
+          // Red only when there is something out of range — a permanently red tile
+          // reading 0 trains people to ignore the colour.
+          accent={exceptions.length > 0 ? "critical" : "neutral"}
         />
         <StatTile
-          label="Recent Activity"
+          label="Recent activity"
           value={records.length}
           unit="recent"
           accent="neutral"
         />
       </div>
 
-      {/* Quick Action Navigation Grid */}
+      {/* The three QC destinations. */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Link
           href="/dashboard/qc/new"
-          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-all group flex flex-col justify-between"
+          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.98] group flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">Record Inspection</span>
-            <Plus className="w-4 h-4 text-brand-solid group-hover:scale-110 transition-transform" />
-          </div>
-          <p className="text-base font-bold text-ink-primary mt-2">Log New QC Test</p>
-          <p className="text-xs text-ink-muted mt-1">Water, products, preforms, bottles & ethanol</p>
+          <p className="flex items-center gap-2 text-base font-bold text-ink-primary">
+            <Plus className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            New inspection
+          </p>
+          <p className="text-xs text-ink-muted mt-1">Water, products, preforms, bottles and ethanol</p>
         </Link>
 
         <Link
           href="/dashboard/qc/history"
-          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-all group flex flex-col justify-between"
+          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.98] group flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">Records Archive</span>
-            <FileSpreadsheet className="w-4 h-4 text-brand-solid group-hover:scale-110 transition-transform" />
-          </div>
-          <p className="text-base font-bold text-ink-primary mt-2">Search QC History</p>
-          <p className="text-xs text-ink-muted mt-1">Shared test results, batch numbers & dates</p>
+          <p className="flex items-center gap-2 text-base font-bold text-ink-primary">
+            <FileSpreadsheet className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            Inspection history
+          </p>
+          <p className="text-xs text-ink-muted mt-1">Every result, searchable by batch and date</p>
         </Link>
 
         <Link
           href="/dashboard/qc/standards"
-          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-all group flex flex-col justify-between"
+          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.98] group flex flex-col justify-between"
         >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-secondary">Quality Standards</span>
-            <Settings2 className="w-4 h-4 text-brand-solid group-hover:scale-110 transition-transform" />
-          </div>
-          <p className="text-base font-bold text-ink-primary mt-2">Reference Specifications</p>
-          <p className="text-xs text-ink-muted mt-1">Approved tolerance limits & alcohol % ranges</p>
+          <p className="flex items-center gap-2 text-base font-bold text-ink-primary">
+            <Settings2 className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            QC standards
+          </p>
+          <p className="text-xs text-ink-muted mt-1">The limits each reading is checked against</p>
         </Link>
       </div>
 
@@ -232,9 +211,9 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-critical" />
               <div>
-                <h3 className="text-sm font-bold text-ink-primary">Quality Exceptions Needing Attention</h3>
+                <h3 className="text-sm font-bold text-ink-primary">Out of range</h3>
                 <p className="text-xs text-ink-secondary">
-                  Recent measurements that deviated outside configured tolerance limits.
+                  Recent readings outside their QC standard.
                 </p>
               </div>
             </div>
@@ -253,7 +232,7 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
       <Card padded className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-bold text-ink-primary">Recent Inspections</h3>
+            <h3 className="text-sm font-bold text-ink-primary">Recent inspections</h3>
             <p className="text-xs text-ink-secondary">Latest QC test records across the plant.</p>
           </div>
           <Link href="/dashboard/qc/history" className="text-xs font-bold text-brand-solid hover:underline">
@@ -269,7 +248,7 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
             <EmptyState
               compact
               title="No inspection records filed yet"
-              description="Use New Inspection above to log your first QC test."
+              description="Use New inspection above to log the first QC test."
             />
           }
         />

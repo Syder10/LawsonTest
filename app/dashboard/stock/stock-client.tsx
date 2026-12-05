@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react"
 import Link from "next/link"
-import { motion, AnimatePresence } from "framer-motion"
 import {
   RefreshCw,
   Loader2,
@@ -16,14 +15,9 @@ import {
   Gift,
   Boxes,
   Search,
-  Filter,
-  CheckCircle2,
-  ArrowRight,
-  TrendingDown,
-  Warehouse,
 } from "lucide-react"
 import { fmt, fmt1, shortDay } from "@/components/features/dashboard/manager/viz"
-import { MIN_SAMPLE_DAYS, burnLooksImplausible, byUrgency } from "@/lib/domain/stock-status"
+import { MIN_SAMPLE_DAYS, byUrgency } from "@/lib/domain/stock-status"
 import type { ProcurementMaterialStatus } from "@/lib/domain/stock-status"
 import { ALL_TIME, isAllTime, requestFrom, ALL_TIME_LABEL } from "@/lib/domain/date-window"
 import { monthWindow } from "@/lib/domain/period"
@@ -38,6 +32,10 @@ import {
   PageHeader,
   StatTile,
   StatusBadge,
+  Tabs,
+  TextInput,
+  ToggleChip,
+  tabPanelProps,
   type Column,
 } from "@/components/primitives"
 import { DispatchBreakdownCards } from "@/components/features/dispatch/breakdown-cards"
@@ -215,14 +213,14 @@ export function StockClient({
         <div className="flex flex-col">
           <span className="font-bold text-ink-primary">{m.label}</span>
           {m.breakdown && (
-            <span className="text-[11px] font-medium text-ink-muted">{m.breakdown}</span>
+            <span className="text-xs font-medium text-ink-muted">{m.breakdown}</span>
           )}
         </div>
       ),
     },
     {
       key: "remaining",
-      header: "Live On-Hand",
+      header: "On hand",
       align: "right",
       numeric: true,
       cell: (m) => (
@@ -231,7 +229,7 @@ export function StockClient({
             {fmt(m.remaining)} <span className="font-normal text-ink-muted text-xs">{m.unit}</span>
           </span>
           {m.unitEach && (
-            <span className="text-[11px] text-ink-muted">
+            <span className="text-xs text-ink-muted">
               ~{fmt(m.remaining * m.unitEach.qty)} {m.unitEach.unit}
             </span>
           )}
@@ -240,7 +238,7 @@ export function StockClient({
     },
     {
       key: "days",
-      header: "Operating Days Left",
+      header: "Days left",
       align: "right",
       numeric: true,
       cell: (m) => (
@@ -248,32 +246,32 @@ export function StockClient({
           <span
             className={`font-bold ${
               m.level === "red"
-                ? "text-critical"
+                ? "text-critical-ink"
                 : m.level === "yellow"
-                  ? "text-amber-600 dark:text-amber-400"
+                  ? "text-warning-ink"
                   : "text-good-ink"
             }`}
           >
             {m.operatingDaysLeft === null ? "—" : `${fmt1(m.operatingDaysLeft)} d`}
           </span>
           {m.basis === "expected" ? (
-            <span className="text-[11px] text-ink-muted">~{fmt(m.expectedPerDay ?? 0)}/d exp</span>
+            <span className="text-xs text-ink-muted">~{fmt(m.expectedPerDay ?? 0)}/d exp</span>
           ) : m.sampleDays > 0 && m.sampleDays < MIN_SAMPLE_DAYS ? (
-            <span className="text-[11px] text-ink-muted">{m.sampleDays}d history</span>
+            <span className="text-xs text-ink-muted">{m.sampleDays}d history</span>
           ) : null}
         </div>
       ),
     },
     {
       key: "runout",
-      header: "Est. Runout",
+      header: "Runs out",
       align: "right",
       hideOnMobile: true,
       cell: (m) => (m.runOutDate ? shortDay(m.runOutDate) : "—"),
     },
     {
       key: "status",
-      header: "Stock Status",
+      header: "Status",
       align: "right",
       cell: (m) => <StatusBadge level={m.level} />,
     },
@@ -299,7 +297,7 @@ export function StockClient({
               })
               setShowReconcile(true)
             }}
-            className="rounded-lg border border-brand-primary/30 bg-brand-primary/10 px-2.5 py-1 text-xs font-bold text-brand-primary hover:bg-brand-primary hover:text-white transition-colors"
+            className="min-h-9 rounded-lg border border-brand/30 bg-brand-subtle px-3 text-xs font-bold text-brand-subtle-ink transition-[background-color,color,transform] hover:bg-brand-solid hover:text-brand-ink active:scale-[0.97]"
           >
             Count
           </button>
@@ -317,7 +315,7 @@ export function StockClient({
     },
     {
       key: "material",
-      header: "Material Item",
+      header: "Material",
       cell: (r) => MAT_LABEL[r.material_type] ?? r.material_type,
     },
     {
@@ -341,13 +339,13 @@ export function StockClient({
     },
     {
       key: "to",
-      header: "Issued To",
+      header: "Issued to",
       hideOnMobile: true,
       cell: (r) => r.given_to ?? "—",
     },
     {
       key: "by",
-      header: "Recorded By",
+      header: "Recorded by",
       hideOnMobile: true,
       cell: (r) => r.received_by ?? "—",
     },
@@ -356,7 +354,7 @@ export function StockClient({
   const countColumns: Column<StockCount>[] = [
     {
       key: "date",
-      header: "Audit Date",
+      header: "Date",
       primary: true,
       cell: (c) => (
         <span className="font-semibold text-ink-primary whitespace-nowrap">
@@ -367,7 +365,7 @@ export function StockClient({
     },
     {
       key: "material",
-      header: "Counted Material",
+      header: "Material",
       cell: (c) => (
         <div className="flex flex-col">
           <span className="font-semibold text-ink-primary">
@@ -381,14 +379,14 @@ export function StockClient({
     },
     {
       key: "counted",
-      header: "Physical Count",
+      header: "Counted",
       align: "right",
       numeric: true,
       cell: (c) => <span className="font-bold text-ink-primary">{fmt(c.counted_qty)}</span>,
     },
     {
       key: "variance",
-      header: "Audit Variance",
+      header: "Variance",
       align: "right",
       numeric: true,
       cell: (c) =>
@@ -397,12 +395,12 @@ export function StockClient({
         ) : c.variance > 0 ? (
           <span className="text-good-ink font-bold">+{fmt(c.variance)}</span>
         ) : (
-          <span className="text-critical font-bold">{fmt(c.variance)}</span>
+          <span className="text-critical-ink font-bold">{fmt(c.variance)}</span>
         ),
     },
     {
       key: "kind",
-      header: "Count Type",
+      header: "Type",
       hideOnMobile: true,
       cell: (c) => (
         <Chip tone={c.kind === "baseline" ? "brand" : "neutral"}>
@@ -412,7 +410,7 @@ export function StockClient({
     },
     {
       key: "auditor",
-      header: "Counted By",
+      header: "Counted by",
       hideOnMobile: true,
       cell: (c) => c.counted_by ?? "—",
     },
@@ -420,116 +418,100 @@ export function StockClient({
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Top Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeader
-          title="Stock and Material Level"
-          description="Material balances, burn rates and days of cover, receipts and issues, and physical counts."
-        />
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canWrite && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setReconcile(null)
-                  setShowReconcile(true)
-                }}
-                className="gap-2 border-border-subtle hover:border-brand-primary"
-              >
-                <ClipboardCheck className="h-4 w-4 text-brand-primary" />
-                New Count
-              </Button>
-              <Link href="/dashboard/stock/receipts">
-                <Button size="sm" className="gap-2 bg-brand-primary text-white hover:bg-brand-secondary">
-                  <Send className="h-4 w-4" />
-                  Log Receipt
+      <PageHeader
+        title="Stock and Material Level"
+        description="Balances, days of cover, receipts and issues, and physical counts."
+        actions={
+          <>
+            {canWrite && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setReconcile(null)
+                    setShowReconcile(true)
+                  }}
+                >
+                  <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                  New count
                 </Button>
-              </Link>
-            </>
-          )}
+                {/* asChild: a <button> inside an <a> is invalid HTML. */}
+                <Button asChild size="sm">
+                  <Link href="/dashboard/stock/receipts">
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    Log receipt
+                  </Link>
+                </Button>
+              </>
+            )}
+            <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+              Refresh
+            </Button>
+          </>
+        }
+      />
 
-          <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-1.5">
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-        </div>
-      </div>
-
-      {/* Quick Navigation Strip to Sibling Stock Operations — movements and the
-          monthly report, so not for procurement (canSeeStockMovements). */}
+      {/* Movement shortcuts — PHONES ONLY. From `md` up the sidebar lists every one of
+          these, so the strip only repeated it; but the phone tab bar has just Home,
+          Receive, Stock and Profile, so below `md` this is the route to them. Not for
+          procurement (canSeeStockMovements). */}
       {showMovements && (
-      <div className="flex flex-wrap items-center gap-2 border-y border-border-subtle py-3">
-        <span className="text-xs font-semibold text-ink-muted mr-1">Workflows:</span>
-        <Link
-          href="/dashboard/stock/monthly-report"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/40 bg-brand-primary/5 px-3 py-1.5 text-xs font-bold text-brand-primary hover:bg-brand-primary/10 transition-colors"
-        >
-          <Calendar className="h-3.5 w-3.5" /> Monthly Stock Report
-        </Link>
-        <Link
-          href="/dashboard/stock/dispatch"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-brand-primary hover:text-ink-primary transition-colors"
-        >
-          <Truck className="h-3.5 w-3.5" /> Dispatch Outbound
-        </Link>
-        <Link
-          href="/dashboard/stock/returns"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-brand-primary hover:text-ink-primary transition-colors"
-        >
-          <RotateCcw className="h-3.5 w-3.5" /> Returns (Repack/Spoilage)
-        </Link>
-        <Link
-          href="/dashboard/stock/donations"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-brand-primary hover:text-ink-primary transition-colors"
-        >
-          <Gift className="h-3.5 w-3.5" /> Donations & Samples
-        </Link>
-      </div>
+        <nav aria-label="Stock movements" className="md:hidden grid grid-cols-2 gap-2">
+          {[
+            { href: "/dashboard/stock/dispatch", Icon: Truck, label: "Dispatch" },
+            { href: "/dashboard/stock/returns", Icon: RotateCcw, label: "Returns" },
+            { href: "/dashboard/stock/donations", Icon: Gift, label: "Donations" },
+            { href: "/dashboard/stock/monthly-report", Icon: Calendar, label: "Monthly report" },
+          ].map(({ href, Icon, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-hairline bg-surface-card px-3 text-sm font-semibold text-ink-secondary transition-colors active:scale-[0.97] hover:bg-surface-sunken"
+            >
+              <Icon className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+              {label}
+            </Link>
+          ))}
+        </nav>
       )}
 
-      {/* Date Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface-card p-3 shadow-sm">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {PRESETS.map((p) => {
-            const active = p.from() === from && to === iso(new Date())
-            return (
-              <button
-                key={p.label}
-                onClick={() => {
-                  setFrom(p.from())
-                  setTo(iso(new Date()))
-                }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-                  active
-                    ? "bg-brand-solid text-brand-ink shadow-sm"
-                    : "bg-surface-base text-ink-secondary hover:text-ink-primary hover:border-brand-primary"
-                }`}
-              >
-                {p.label}
-              </button>
-            )
-          })}
+      {/* Date window */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-surface-card p-3">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Date range">
+          {PRESETS.map((p) => (
+            <ToggleChip
+              key={p.label}
+              pressed={p.from() === from && to === iso(new Date())}
+              onClick={() => {
+                setFrom(p.from())
+                setTo(iso(new Date()))
+              }}
+            >
+              {p.label}
+            </ToggleChip>
+          ))}
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <input
+        <div className="flex items-center gap-2">
+          <TextInput
             type="date"
+            aria-label="From"
             value={from}
             max={to}
             onChange={(e) => setFrom(e.target.value)}
-            className="h-9 rounded-lg border border-border-subtle bg-surface-base px-2.5 font-semibold text-ink-primary focus:border-brand-primary focus:outline-none"
+            className="w-auto"
           />
-          <span className="text-ink-muted">→</span>
-          <input
+          <span className="text-ink-muted" aria-hidden="true">–</span>
+          <TextInput
             type="date"
+            aria-label="To"
             value={to}
             min={from}
             max={iso(new Date())}
             onChange={(e) => setTo(e.target.value)}
-            className="h-9 rounded-lg border border-border-subtle bg-surface-base px-2.5 font-semibold text-ink-primary focus:border-brand-primary focus:outline-none"
+            className="w-auto"
           />
         </div>
       </div>
@@ -537,14 +519,10 @@ export function StockClient({
       {error && (
         <Card>
           <EmptyState
-            icon={<AlertCircle className="h-6 w-6 text-critical" />}
-            title="Failed to load stock ledger"
-            description="The request failed. Please check your network connection."
-            action={
-              <Button onClick={load} className="bg-brand-primary text-white">
-                Retry Connection
-              </Button>
-            }
+            icon={<AlertCircle className="h-6 w-6 text-critical" aria-hidden="true" />}
+            title="Stock didn’t load"
+            description="Check the connection and try again."
+            action={<Button onClick={load}>Try again</Button>}
           />
         </Card>
       )}
@@ -560,178 +538,66 @@ export function StockClient({
           {/* Key Metric Tiles */}
           <div className="grid grid-cols-2 gap-3">
             <StatTile
-              label="Restock Now"
+              label="Restock now"
               value={criticalCount}
-              unit="critical"
-              icon={<AlertCircle className="h-5 w-5" />}
+              unit="items"
+              icon={<AlertCircle className="h-5 w-5" aria-hidden="true" />}
               accent={criticalCount > 0 ? "critical" : "neutral"}
             />
             <StatTile
-              label="Reorder Soon"
+              label="Reorder soon"
               value={lowCount}
               unit="items"
-              icon={<AlertTriangle className="h-5 w-5" />}
+              icon={<AlertTriangle className="h-5 w-5" aria-hidden="true" />}
               accent={lowCount > 0 ? "warning" : "neutral"}
             />
           </div>
 
-          {/* Tab Navigation with Animated Indicator */}
-          <div className="border-b border-border-subtle">
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setActiveTab("materials")}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-bold transition-colors ${
-                  activeTab === "materials"
-                    ? "text-brand-primary"
-                    : "text-ink-secondary hover:text-ink-primary"
-                }`}
-              >
-                <Boxes className="h-4 w-4" />
-                Raw Materials & Inventory
-                <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs text-ink-muted">
-                  {sortedMaterials.length}
-                </span>
-                {activeTab === "materials" && (
-                  <motion.div
-                    layoutId="activeStockTab"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary"
-                  />
-                )}
-              </button>
+          <Tabs
+            label="Stock views"
+            idBase="stock"
+            value={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { key: "materials" as const, label: "Materials", icon: <Boxes />, count: sortedMaterials.length },
+              ...(showMovements
+                ? [{ key: "dispatch" as const, label: "Dispatches", icon: <Truck />, count: `${fmt(dispatchedTotal)} ctn` }]
+                : []),
+              { key: "receipts" as const, label: "Receipts and issues", icon: <Send />, count: data.receipts.length },
+              { key: "counts" as const, label: "Counts", icon: <ClipboardCheck />, count: counts.length },
+            ]}
+          />
 
-              {showMovements && (
-              <button
-                onClick={() => setActiveTab("dispatch")}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-bold transition-colors ${
-                  activeTab === "dispatch"
-                    ? "text-brand-primary"
-                    : "text-ink-secondary hover:text-ink-primary"
-                }`}
-              >
-                <Truck className="h-4 w-4" />
-                Outbound Dispatches
-                <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs text-ink-muted">
-                  {fmt(dispatchedTotal)} ctn
-                </span>
-                {activeTab === "dispatch" && (
-                  <motion.div
-                    layoutId="activeStockTab"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary"
-                  />
-                )}
-              </button>
-              )}
-
-              <button
-                onClick={() => setActiveTab("receipts")}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-bold transition-colors ${
-                  activeTab === "receipts"
-                    ? "text-brand-primary"
-                    : "text-ink-secondary hover:text-ink-primary"
-                }`}
-              >
-                <Send className="h-4 w-4" />
-                Receipts & Issues
-                <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs text-ink-muted">
-                  {data.receipts.length}
-                </span>
-                {activeTab === "receipts" && (
-                  <motion.div
-                    layoutId="activeStockTab"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary"
-                  />
-                )}
-              </button>
-
-              <button
-                onClick={() => setActiveTab("counts")}
-                className={`relative flex items-center gap-2 px-4 py-3 text-sm font-bold transition-colors ${
-                  activeTab === "counts"
-                    ? "text-brand-primary"
-                    : "text-ink-secondary hover:text-ink-primary"
-                }`}
-              >
-                <ClipboardCheck className="h-4 w-4" />
-                Physical Counts & Audits
-                <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs text-ink-muted">
-                  {counts.length}
-                </span>
-                {activeTab === "counts" && (
-                  <motion.div
-                    layoutId="activeStockTab"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-primary"
-                  />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {/* Tab Content Panels */}
-          <AnimatePresence mode="wait">
-            {activeTab === "materials" && (
-              <motion.div
-                key="materials"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
+          {/* Panels switch instantly — see Tabs for why there is no transition. */}
+          {activeTab === "materials" && (
+              <div {...tabPanelProps("stock", "materials")} className="space-y-4 focus-visible:outline-none">
                 <Card>
                   <div className="p-4 sm:p-5">
-                    {/* Filter and Search Bar */}
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <button
-                          onClick={() => setMaterialUrgency("all")}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                            materialUrgency === "all"
-                              ? "bg-brand-solid text-brand-ink"
-                              : "bg-surface-base text-ink-secondary hover:text-ink-primary"
-                          }`}
-                        >
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+                      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by status">
+                        <ToggleChip pressed={materialUrgency === "all"} onClick={() => setMaterialUrgency("all")}>
                           All ({sortedMaterials.length})
-                        </button>
-                        <button
-                          onClick={() => setMaterialUrgency("critical")}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                            materialUrgency === "critical"
-                              ? "bg-critical text-white"
-                              : "bg-surface-base text-ink-secondary hover:text-ink-primary"
-                          }`}
-                        >
-                          Critical Restock ({criticalCount})
-                        </button>
-                        <button
-                          onClick={() => setMaterialUrgency("warning")}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                            materialUrgency === "warning"
-                              ? "bg-warning text-ink-primary"
-                              : "bg-surface-base text-ink-secondary hover:text-ink-primary"
-                          }`}
-                        >
-                          Reorder Soon ({lowCount})
-                        </button>
-                        <button
-                          onClick={() => setMaterialUrgency("ok")}
-                          className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
-                            materialUrgency === "ok"
-                              ? "bg-good-subtle text-good-ink"
-                              : "bg-surface-base text-ink-secondary hover:text-ink-primary"
-                          }`}
-                        >
+                        </ToggleChip>
+                        <ToggleChip tone="critical" pressed={materialUrgency === "critical"} onClick={() => setMaterialUrgency("critical")}>
+                          Restock now ({criticalCount})
+                        </ToggleChip>
+                        <ToggleChip tone="warning" pressed={materialUrgency === "warning"} onClick={() => setMaterialUrgency("warning")}>
+                          Reorder soon ({lowCount})
+                        </ToggleChip>
+                        <ToggleChip tone="good" pressed={materialUrgency === "ok"} onClick={() => setMaterialUrgency("ok")}>
                           Adequate ({sortedMaterials.filter((m) => m.level === "none").length})
-                        </button>
+                        </ToggleChip>
                       </div>
 
                       <div className="relative w-full sm:w-64">
-                        <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-ink-muted" />
-                        <input
-                          type="text"
-                          placeholder="Search material..."
+                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+                        <TextInput
+                          type="search"
+                          aria-label="Search materials"
+                          placeholder="Search materials"
                           value={materialSearch}
                           onChange={(e) => setMaterialSearch(e.target.value)}
-                          className="h-8.5 w-full rounded-xl border border-border-subtle bg-surface-base pl-8 pr-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-brand-primary focus:outline-none"
+                          className="pl-9"
                         />
                       </div>
                     </div>
@@ -748,47 +614,22 @@ export function StockClient({
                       empty={
                         <EmptyState
                           compact
-                          title="No materials found"
-                          description="Try clearing your search query or filters."
+                          title="No materials match"
+                          description="Clear the search or pick another filter."
                         />
                       }
                     />
                   </div>
                 </Card>
-              </motion.div>
+              </div>
             )}
 
             {activeTab === "dispatch" && (
-              <motion.div
-                key="dispatch"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
+              <div {...tabPanelProps("stock", "dispatch")} className="space-y-4 focus-visible:outline-none">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <StatTile
-                    label="Bitters Dispatched"
-                    value={dispatchedOf("Bitters")}
-                    unit="ctn"
-                    icon={<Truck className="h-5 w-5" />}
-                    accent="bitters"
-                  />
-                  <StatTile
-                    label="Ginger Dispatched"
-                    value={dispatchedOf("Ginger")}
-                    unit="ctn"
-                    icon={<Truck className="h-5 w-5" />}
-                    accent="ginger"
-                  />
-                  <StatTile
-                    label="Total Dispatched"
-                    value={dispatchedTotal}
-                    unit="ctn"
-                    icon={<Truck className="h-5 w-5" />}
-                    accent="brand"
-                  />
+                  <StatTile label="Bitters dispatched" value={dispatchedOf("Bitters")} unit="ctn" accent="bitters" />
+                  <StatTile label="Ginger dispatched" value={dispatchedOf("Ginger")} unit="ctn" accent="ginger" />
+                  <StatTile label="Total dispatched" value={dispatchedTotal} unit="ctn" accent="neutral" />
                 </div>
 
                 <DispatchBreakdownCards
@@ -796,43 +637,29 @@ export function StockClient({
                   byDriver={dispatch?.byDriver ?? []}
                   byDestination={dispatch?.byDestination ?? []}
                 />
-              </motion.div>
+              </div>
             )}
 
             {activeTab === "receipts" && (
-              <motion.div
-                key="receipts"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
+              <div {...tabPanelProps("stock", "receipts")} className="space-y-4 focus-visible:outline-none">
                 <Card>
-                  <CardHeader title="Raw Materials Inbound & Floor Issuance" hint={windowLabel} />
+                  <CardHeader title="Received and issued to the floor" hint={windowLabel} />
                   <DataTable
                     columns={receiptColumns}
                     rows={data.receipts}
                     rowKey={(r) => `${r.date}-${r.material_type}-${r.received_pcs}-${r.given_pcs}`}
-                    empty={<EmptyState compact title="No receipts or issues recorded in this range" />}
+                    empty={<EmptyState compact title="Nothing received or issued in this range" />}
                   />
                 </Card>
-              </motion.div>
+              </div>
             )}
 
             {activeTab === "counts" && (
-              <motion.div
-                key="counts"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.2 }}
-                className="space-y-4"
-              >
+              <div {...tabPanelProps("stock", "counts")} className="space-y-4 focus-visible:outline-none">
                 <Card>
                   <CardHeader
-                    title="Physical Stock Counts & Audit Reconciliations"
-                    hint="Audited ledger baseline count entries"
+                    title="Physical counts"
+                    hint="Baselines and reconciliations"
                     actions={
                       canWrite ? (
                         <Button
@@ -841,10 +668,9 @@ export function StockClient({
                             setReconcile(null)
                             setShowReconcile(true)
                           }}
-                          className="bg-brand-primary text-white"
                         >
-                          <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" />
-                          Record New Count
+                          <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                          New count
                         </Button>
                       ) : undefined
                     }
@@ -853,12 +679,11 @@ export function StockClient({
                     columns={countColumns}
                     rows={counts}
                     rowKey={(c) => c.id}
-                    empty={<EmptyState compact title="No physical stock counts recorded yet" />}
+                    empty={<EmptyState compact title="No counts recorded yet" />}
                   />
                 </Card>
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
         </div>
       )}
 

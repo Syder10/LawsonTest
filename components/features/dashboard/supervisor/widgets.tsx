@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import dynamic from "next/dynamic"
 import { motion } from "framer-motion"
-import { CheckCircle2, Crown, Flame, Timer, X } from "lucide-react"
+import { CheckCircle2, CloudSun, Crown, Flame, Moon, Sun, Timer, X } from "lucide-react"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Chip } from "@/components/primitives"
 
@@ -109,7 +109,7 @@ export function Fire({ n, done }: { n: number; done: boolean }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
       <Flame
-        className={`${size} ${glow} transition-all duration-500 ${n === 0 ? "text-white/25" : "text-warning"}`}
+        className={`${size} ${glow} transition-[color,filter] duration-200 ${n === 0 ? "text-white/25" : "text-warning"}`}
         aria-hidden="true"
       />
       <p className={`text-3xl font-bold tnum leading-none ${n === 0 ? "text-white/40" : "text-white"}`}>{n}</p>
@@ -222,7 +222,7 @@ export function MVPModal({ mvp, onClose }: { mvp: MVPData; onClose: () => void }
               transition={{ delay: 0.1 }}
               className="text-white/85 text-xs font-bold uppercase tracking-widest"
             >
-              ✦ {mvp.month} ✦
+              {mvp.month}
             </motion.p>
             <motion.h2
               initial={{ opacity: 0, y: -6 }}
@@ -269,13 +269,13 @@ export function MVPModal({ mvp, onClose }: { mvp: MVPData; onClose: () => void }
             transition={{ delay: 0.4 }}
             className="text-sm text-ink-secondary"
           >
-            {mvp.isMe ? "🏆 That’s you — magnificent work!" : "Keep going; next month is open."}
+            {mvp.isMe ? "That’s you. Well done." : "Keep going; next month is open."}
           </motion.p>
         </div>
 
         <div className="px-6 pb-5 space-y-3">
           <div className="h-1 bg-surface-sunken rounded-full overflow-hidden" aria-hidden="true">
-            <div className="h-full bg-brand rounded-full transition-all duration-75" style={{ width: `${progress}%` }} />
+            <div className="h-full w-full origin-left bg-brand rounded-full" style={{ transform: `scaleX(${progress / 100})` }} />
           </div>
           <button
             onClick={onClose}
@@ -290,12 +290,9 @@ export function MVPModal({ mvp, onClose }: { mvp: MVPData; onClose: () => void }
 }
 
 /**
- * Shift identity. Morning / Afternoon / Night keep distinct hues because a
- * supervisor reads their shift at a glance — but they are tinted brand steps
- * rather than three unrelated colour families.
+ * Shift identity on the dark hero: the chip stays white-on-dark like every other
+ * hero chip and the shift is carried by its icon. SHIFT_COLORS used to tint it —
+ * Morning in the warning amber, so the supervisor's own shift read as an alert,
+ * and as the one light chip on the dark panel. Same fix as Chip's shift tones.
  */
-export const SHIFT_COLORS: Record<string, string> = {
-  Morning: "bg-warning-subtle text-warning-ink border-warning/30",
-  Afternoon: "bg-brand-subtle text-brand-subtle-ink border-brand/25",
-  Night: "bg-surface-sunken text-ink-secondary border-hairline",
-}
+export const SHIFT_ICON: Record<string, typeof Sun> = { Morning: Sun, Afternoon: CloudSun, Night: Moon }

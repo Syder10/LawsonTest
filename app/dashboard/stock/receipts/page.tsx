@@ -182,7 +182,7 @@ export default function ProcurementSubmitPage() {
   const meta = MATERIALS.find(m => m.type === material)!
 
   return (
-    <div className="space-y-5 max-w-xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-xl mx-auto">
 
       <PageHeader title="Submit raw materials" description="Log incoming stock" backHref="/dashboard" />
 

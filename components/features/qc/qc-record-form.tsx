@@ -145,9 +145,9 @@ export function QcRecordForm() {
   const categoryTypes = Object.values(QC_RECORD_TYPES).filter((t) => t.category === category)
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto animate-fade-in-up pb-16">
+    <div className="space-y-6 max-w-3xl mx-auto pb-16">
       <PageHeader
-        title="Record Quality Inspection"
+        title="New inspection"
         description="Enter measurements and test results for compliance evaluation against QC standards"
         backHref="/dashboard/qc"
         backLabel="Back to QC Dashboard"
@@ -162,7 +162,7 @@ export function QcRecordForm() {
               key={cat.key}
               type="button"
               onClick={() => handleCategoryChange(cat.key)}
-              className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+              className={`flex-1 min-h-11 px-3 rounded-xl text-xs font-bold transition-[background-color,border-color,color,transform] active:scale-[0.97] flex items-center justify-center gap-2 ${
                 active
                   ? "bg-brand-solid text-brand-ink shadow-sm"
                   : "text-ink-secondary hover:text-ink-primary hover:bg-surface-sunken"
@@ -181,7 +181,7 @@ export function QcRecordForm() {
         {/* Record Type and Timing */}
         <Card padded className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <Field label="Inspection / Record Type" required>
+            <Field label="Inspection type" required>
               {(p) => (
                 <Select
                   {...p}
@@ -197,7 +197,7 @@ export function QcRecordForm() {
               )}
             </Field>
 
-            <Field label="Day of Week">
+            <Field label="Day">
               {(p) => (
                 <Select {...p} value={dayName} onChange={(e) => setDayName(e.target.value)}>
                   {DAY_NAMES.map((d) => (
@@ -211,7 +211,7 @@ export function QcRecordForm() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Test Date" required>
+            <Field label="Test date" required>
               {(p) => (
                 <TextInput
                   {...p}
@@ -221,7 +221,7 @@ export function QcRecordForm() {
                 />
               )}
             </Field>
-            <Field label="Test Time" required>
+            <Field label="Test time" required>
               {(p) => (
                 <TextInput
                   {...p}
@@ -236,7 +236,7 @@ export function QcRecordForm() {
           {/* Contextual identifiers */}
           {(currentDef.category === "product" || recordTypeKey === "raw_ethanol") && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-hairline">
-              <Field label="Batch Number" required={currentDef.category === "product"}>
+              <Field label="Batch number" required={currentDef.category === "product"}>
                 {(p) => (
                   <TextInput
                     {...p}
@@ -259,7 +259,7 @@ export function QcRecordForm() {
                       />
                     )}
                   </Field>
-                  <Field label="Country / Origin">
+                  <Field label="Country of origin">
                     {(p) => (
                       <TextInput
                         {...p}
@@ -269,7 +269,7 @@ export function QcRecordForm() {
                       />
                     )}
                   </Field>
-                  <Field label="Checked By">
+                  <Field label="Checked by">
                     {(p) => (
                       <TextInput
                         {...p}
@@ -319,7 +319,7 @@ export function QcRecordForm() {
                     </label>
 
                     {std && (
-                      <span className="text-[10px] font-semibold text-brand-solid bg-brand-solid/10 px-2 py-0.5 rounded-md">
+                      <span className="text-xs font-semibold text-brand-subtle-ink bg-brand-subtle px-2 py-0.5 rounded-md">
                         Std: {std.expression || `${std.lower_limit ?? "—"} to ${std.upper_limit ?? "—"}`}
                       </span>
                     )}
@@ -343,7 +343,7 @@ export function QcRecordForm() {
                   {statusCfg && val.trim() !== "" && (
                     <div className="flex items-center gap-1.5 pt-1">
                       <span className={`w-2 h-2 rounded-full ${statusCfg.dotClass}`} />
-                      <span className={`text-[11px] font-bold ${statusCfg.textClass}`}>
+                      <span className={`text-xs font-bold ${statusCfg.textClass}`}>
                         {statusCfg.label}
                       </span>
                     </div>

@@ -737,7 +737,7 @@ export default function RecordEntryForm({
           <button
             type="button"
             onClick={() => { setShowCreateHerb(true); setHerbDialogError(null) }}
-            className="h-9 px-3 flex items-center gap-1.5 rounded-lg bg-brand-solid text-brand-ink text-xs font-bold active:scale-[0.97]"
+            className="min-h-11 sm:min-h-9 px-3 flex items-center gap-1.5 rounded-xl bg-brand-solid text-brand-ink text-sm font-semibold transition-[background-color,transform] duration-[var(--dur-press)] hover:bg-brand-solid-hover active:scale-[0.97]"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" /> New herb
           </button>
@@ -866,7 +866,7 @@ export default function RecordEntryForm({
           />
           <label htmlFor="part-time-shift" className="text-xs font-bold text-ink-primary cursor-pointer select-none">
             Part-Time Shift
-            <span className="block text-[11px] font-normal text-ink-secondary mt-0.5">
+            <span className="block text-xs font-normal text-ink-secondary mt-0.5">
               Check if this shift was operated by part-time workers (feeds the Part-Time column in stock reports).
             </span>
           </label>
@@ -878,7 +878,7 @@ export default function RecordEntryForm({
             <button
               type="button"
               onClick={discardDraft}
-              className="h-9 px-2.5 flex items-center gap-1.5 rounded-lg text-xs font-bold text-ink-muted hover:text-critical-ink hover:bg-critical-subtle transition-colors shrink-0"
+              className="min-h-11 sm:min-h-9 px-3 flex items-center gap-1.5 rounded-xl text-sm font-semibold text-ink-muted hover:text-critical-ink hover:bg-critical-subtle transition-[background-color,color,transform] duration-[var(--dur-press)] active:scale-[0.97] shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" /> Discard
             </button>

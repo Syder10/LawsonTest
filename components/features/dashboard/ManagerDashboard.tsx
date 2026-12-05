@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import Link from "next/link"
-import { motion } from "framer-motion"
 import {
   AlertTriangle,
   ArrowRight,
@@ -15,7 +14,7 @@ import {
   Table2,
   Warehouse,
 } from "lucide-react"
-import { Card, CardHeader, EmptyState, Eyebrow, StatTile, StatusBadge } from "@/components/primitives"
+import { Card, CardHeader, EmptyState, StatTile, StatusBadge } from "@/components/primitives"
 import { GroupBreakdown } from "./manager/charts"
 import { PeriodFilter, ProductionHistoryTrend, periodLabel } from "./manager/production-history"
 import { DayDetailDrawer } from "./manager/day-detail-drawer"
@@ -60,7 +59,7 @@ const PRINTABLE = [
 
 type Selection = { year: number; month: number | null } | null
 
-export function ManagerDashboard({ userName = null }: { userName?: string | null }) {
+export function ManagerDashboard() {
   const [report, setReport] = useState<OverviewReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [history, setHistory] = useState<ProductionHistoryReport | null>(null)
@@ -135,19 +134,15 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
   const criticalCount = criticalMaterials.length
   const allTime = history?.allTime
 
-  const containerVariants = { hidden: { opacity: 0 }, show: { opacity: 1, transition: { staggerChildren: 0.06 } } }
-  const itemVariants = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transition: { duration: 0.25 } } }
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-hairline">
         <div className="min-w-0">
-          <Eyebrow>Lawson Limited Company</Eyebrow>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight mt-0.5">Operations Overview</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight">Operations</h1>
           <p className="text-sm text-ink-secondary mt-1">
-            {userName ? `Welcome back, ${userName}. ` : ""}Plant throughput, warehouse balances and inventory attention
-            items.
+            Production, finished goods and the materials that need attention.
           </p>
           {report && (
             <p className="text-xs font-medium text-ink-muted mt-1 tnum flex items-center flex-wrap gap-x-1.5">
@@ -187,10 +182,10 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
       {/* Hold the previous render at reduced opacity while refetching. */}
       <div className={loading && report ? "opacity-60 transition-opacity" : "transition-opacity"}>
         {report && (
-          <motion.div variants={containerVariants} initial="hidden" animate="show" className="space-y-6">
+          <div className="space-y-6">
             {/* Key figures. Produced and the average are ALL TIME — the Year/Month
                 filter below does not change them. */}
-            <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <StatTile
                 className="col-span-2 lg:col-span-1"
                 label="Produced (all time)"
@@ -249,10 +244,10 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
                 icon={<Warehouse className="w-5 h-5" />}
                 accent="ginger"
               />
-            </motion.div>
+            </div>
 
             {/* Production — one Year/Month filter drives both charts. */}
-            <motion.section variants={itemVariants} aria-labelledby="production-heading" className="space-y-3">
+            <section aria-labelledby="production-heading" className="space-y-3">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                   <h2 id="production-heading" className="text-lg font-bold text-ink-primary">
@@ -313,10 +308,10 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
                   />
                 </Card>
               )}
-            </motion.section>
+            </section>
 
             {/* Stock attention + printable reports */}
-            <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
               <Card className="flex flex-col lg:col-span-2">
                 <CardHeader
                   title="Needs attention"
@@ -384,8 +379,8 @@ export function ManagerDashboard({ userName = null }: { userName?: string | null
                   ))}
                 </ul>
               </Card>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         )}
       </div>
 

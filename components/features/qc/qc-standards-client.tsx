@@ -7,7 +7,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   Filter,
-  FlaskConical,
   Layers,
   Loader2,
   Plus,
@@ -24,12 +23,24 @@ import {
   Chip,
   DataTable,
   EmptyState,
+  Field,
+  NumberInput,
   PageHeader,
   Select,
   StatTile,
+  TextArea,
+  TextInput,
   type Column,
 } from "@/components/primitives"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 const qcTypesList = Object.values(QC_RECORD_TYPES)
 
@@ -78,16 +89,22 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
   const handleSubmitNew = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!newParamKey || !newParamLabel) {
-      toast.error("Parameter key and label are required.")
+      toast.error("Enter a parameter and its key.")
       return
     }
     if (!newReason) {
-      toast.error("Reason for change/creation is mandatory.")
+      toast.error("Enter a reason for the audit trail.")
       return
     }
 
     const lowerNum = newLower.trim() !== "" ? Number(newLower) : null
     const upperNum = newUpper.trim() !== "" ? Number(newUpper) : null
+    // The limit inputs are text with a decimal keypad (NumberInput), not
+    // type="number", so the browser no longer rejects "abc" — check here.
+    if (Number.isNaN(lowerNum) || Number.isNaN(upperNum)) {
+      toast.error("Limits must be numbers.")
+      return
+    }
 
     setIsSubmitting(true)
     try {
@@ -111,7 +128,7 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
         throw new Error(errJson.error || "Failed to create standard")
       }
 
-      toast.success("Standard configured successfully")
+      toast.success("Standard saved")
       setShowAddModal(false)
       setNewParamKey("")
       setNewParamLabel("")
@@ -130,7 +147,7 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
   const columns: Column<QcStandardRow>[] = [
     {
       key: "record_type",
-      header: "Category & Test Type",
+      header: "Record type",
       cell: (s) => {
         const typeDef = getQcRecordType(s.record_type)
         return (
@@ -138,7 +155,7 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
             <span className="font-medium text-ink-primary">
               {typeDef?.label ?? s.record_type}
             </span>
-            <span className="text-xs uppercase tracking-wider text-ink-muted">
+            <span className="text-xs text-ink-muted">
               {typeDef?.category ?? "General"}
             </span>
           </div>
@@ -157,14 +174,14 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
     },
     {
       key: "range",
-      header: "Allowed Standard Range",
+      header: "Allowed range",
       cell: (s) => {
         const hasRange = s.lower_limit != null || s.upper_limit != null
         if (!hasRange) {
-          return <span className="text-xs italic text-ink-muted">Qualitative / Visual</span>
+          return <span className="text-xs italic text-ink-muted">Visual check</span>
         }
         return (
-          <div className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-surface-base px-2.5 py-1 text-sm font-semibold text-ink-primary">
+          <div className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-card px-2.5 py-1 text-sm font-semibold text-ink-primary">
             {s.lower_limit != null && s.upper_limit != null ? (
               <span>
                 {s.lower_limit} – {s.upper_limit}
@@ -184,7 +201,7 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
       header: "Status",
       cell: (s) => (
         <Chip tone={s.is_active ? "good" : "neutral"}>
-          {s.is_active ? "Active Rule" : "Inactive"}
+          {s.is_active ? "Active" : "Inactive"}
         </Chip>
       ),
     },
@@ -192,67 +209,65 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <PageHeader
-          title="QC Reference Standards"
-          description="Active quality benchmarks and reference limits governing automatic compliance evaluation."
-        />
-        <div className="flex items-center gap-2">
-          <Link href="/dashboard/qc">
-            <Button variant="outline" size="sm" className="gap-2">
-              <ArrowLeft className="h-4 w-4" />
-              QC Home
+      <PageHeader
+        title="QC standards"
+        description="The limits each QC reading is checked against."
+        actions={
+          <>
+            {/* asChild: a <button> inside an <a> is invalid HTML and is announced
+                twice by screen readers. */}
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/qc">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                QC home
+              </Link>
             </Button>
-          </Link>
-          <Button variant="outline" size="sm" onClick={load} disabled={loading} className="gap-2">
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          {isManager && (
-            <Button
-              size="sm"
-              onClick={() => setShowAddModal(true)}
-              className="gap-2 bg-brand-primary text-white hover:bg-brand-secondary"
-            >
-              <Plus className="h-4 w-4" />
-              Configure Standard
+            <Button variant="outline" size="sm" onClick={load} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+              Refresh
             </Button>
-          )}
-        </div>
-      </div>
+            {isManager && (
+              <Button size="sm" onClick={() => setShowAddModal(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add standard
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatTile
-          label="Total Standards"
+          label="Standards"
           value={standards.length}
           icon={<SlidersHorizontal className="h-4 w-4" />}
           accent="brand"
         />
         <StatTile
-          label="Active Benchmarks"
+          label="Active"
           value={standards.filter((s) => s.is_active).length}
           icon={<CheckCircle2 className="h-4 w-4" />}
           accent="good"
         />
         <StatTile
-          label="Record Types Covered"
+          label="Record types covered"
           value={new Set(standards.map((s) => s.record_type)).size}
           icon={<Layers className="h-4 w-4" />}
-          accent="warning"
+          accent="neutral"
         />
       </div>
 
       <Card>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border-subtle pb-4">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-ink-muted" />
-            <span className="text-sm font-medium text-ink-primary">Filter by Record Type:</span>
+            <span className="text-sm font-medium text-ink-primary">Record type</span>
             <div className="w-64">
               <Select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
               >
-                <option value="">All Record Types ({standards.length})</option>
+                <option value="">All record types ({standards.length})</option>
                 {qcTypesList.map((rt) => (
                   <option key={rt.key} value={rt.key}>
                     {rt.label}
@@ -279,8 +294,8 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
           </div>
         ) : error ? (
           <EmptyState
-            title="Failed to load standards"
-            description="There was a problem retrieving QC reference standards."
+            title="Standards didn’t load"
+            description="Check the connection and try again."
             action={
               <Button variant="outline" size="sm" onClick={load}>
                 Retry
@@ -289,8 +304,8 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
           />
         ) : filtered.length === 0 ? (
           <EmptyState
-            title="No standards found"
-            description="No standards match the selected criteria."
+            title="No standards for this record type"
+            description="Pick another record type, or add a standard."
           />
         ) : (
           <DataTable
@@ -301,46 +316,33 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
         )}
       </Card>
 
-      {/* Modal for adding/configuring a new standard */}
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-xl border border-border-subtle bg-surface-card p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-border-subtle pb-3">
-              <div className="flex items-center gap-2">
-                <FlaskConical className="h-5 w-5 text-brand-primary" />
-                <h3 className="text-lg font-bold text-ink-primary">Configure Standard Benchmark</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowAddModal(false)}
-                className="rounded-lg p-1 text-ink-muted hover:bg-surface-elevated hover:text-ink-primary"
-              >
-                ✕
-              </button>
-            </div>
+      {/* On the Dialog primitive: the hand-rolled overlay this replaced had no focus
+          trap, no Escape, no scroll lock, and an unlabelled "✕" close button. */}
+      <Dialog open={showAddModal} onOpenChange={(open) => !isSubmitting && setShowAddModal(open)}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Add a QC standard</DialogTitle>
+            <DialogDescription>New readings of this parameter are checked against these limits.</DialogDescription>
+          </DialogHeader>
 
-            <form onSubmit={handleSubmitNew} className="mt-4 space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-ink-primary">Record Type</label>
-                <Select
-                  value={newRecordType}
-                  onChange={(e) => setNewRecordType(e.target.value)}
-                >
+          <form onSubmit={handleSubmitNew} className="space-y-4">
+            <Field label="Record type" required>
+              {(p) => (
+                <Select {...p} value={newRecordType} onChange={(e) => setNewRecordType(e.target.value)}>
                   {qcTypesList.map((rt) => (
                     <option key={rt.key} value={rt.key}>
-                      [{rt.category.toUpperCase()}] {rt.label}
+                      {rt.category} · {rt.label}
                     </option>
                   ))}
                 </Select>
-              </div>
+              )}
+            </Field>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-ink-primary">
-                    Parameter Label <span className="text-critical">*</span>
-                  </label>
-                  <input
-                    type="text"
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Parameter" required hint="As it appears on the QC sheet, e.g. pH at 25°C">
+                {(p) => (
+                  <TextInput
+                    {...p}
                     value={newParamLabel}
                     onChange={(e) => {
                       setNewParamLabel(e.target.value)
@@ -348,106 +350,51 @@ export function QcStandardsClient({ isManager }: { isManager: boolean }) {
                         setNewParamKey(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "_"))
                       }
                     }}
-                    placeholder="e.g. pH Level"
-                    className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
                     required
                   />
-                  <p className="mt-0.5 text-xs text-ink-muted">e.g. pH at 25°C</p>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-ink-primary">
-                    Parameter Key <span className="text-critical">*</span>
-                  </label>
-                  <input
-                    type="text"
+                )}
+              </Field>
+              <Field label="Key" required hint="Lowercase, no spaces, e.g. ph">
+                {(p) => (
+                  <TextInput
+                    {...p}
                     value={newParamKey}
                     onChange={(e) => setNewParamKey(e.target.value)}
-                    placeholder="e.g. ph"
-                    className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 font-mono text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
+                    className="font-mono"
                     required
                   />
-                  <p className="mt-0.5 text-xs text-ink-muted">Unique machine key</p>
-                </div>
-              </div>
+                )}
+              </Field>
+            </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-ink-primary">Unit</label>
-                  <input
-                    type="text"
-                    value={newUnit}
-                    onChange={(e) => setNewUnit(e.target.value)}
-                    placeholder="e.g. ppm, %"
-                    className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-ink-primary">Min / Lower</label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={newLower}
-                    onChange={(e) => setNewLower(e.target.value)}
-                    placeholder="None"
-                    className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-ink-primary">Max / Upper</label>
-                  <input
-                    type="number"
-                    step="any"
-                    value={newUpper}
-                    onChange={(e) => setNewUpper(e.target.value)}
-                    placeholder="None"
-                    className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
-                  />
-                </div>
-              </div>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <Field label="Unit" className="col-span-2 sm:col-span-1">
+                {(p) => <TextInput {...p} value={newUnit} onChange={(e) => setNewUnit(e.target.value)} placeholder="ppm, %" />}
+              </Field>
+              <Field label="Lower limit">
+                {(p) => <NumberInput {...p} value={newLower} onChange={(e) => setNewLower(e.target.value)} placeholder="None" />}
+              </Field>
+              <Field label="Upper limit">
+                {(p) => <NumberInput {...p} value={newUpper} onChange={(e) => setNewUpper(e.target.value)} placeholder="None" />}
+              </Field>
+            </div>
 
-              <div>
-                <label className="mb-1 block text-sm font-medium text-ink-primary">
-                  Reason for Configuration / Change <span className="text-critical">*</span>
-                </label>
-                <textarea
-                  value={newReason}
-                  onChange={(e) => setNewReason(e.target.value)}
-                  placeholder="Mandatory audit explanation for establishing or updating this standard..."
-                  rows={3}
-                  className="w-full rounded-lg border border-border-subtle bg-surface-base px-3 py-2 text-sm text-ink-primary focus:border-brand-primary focus:outline-none"
-                  required
-                />
-              </div>
+            <Field label="Reason" required hint="Kept in the audit trail with this standard.">
+              {(p) => <TextArea {...p} value={newReason} onChange={(e) => setNewReason(e.target.value)} required />}
+            </Field>
 
-              <div className="flex items-center justify-end gap-3 border-t border-border-subtle pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowAddModal(false)}
-                  disabled={isSubmitting}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-brand-primary text-white hover:bg-brand-secondary"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    "Save Standard"
-                  )}
-                </Button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+            <DialogFooter className="border-t border-hairline pt-4">
+              <Button type="button" variant="outline" onClick={() => setShowAddModal(false)} disabled={isSubmitting}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                {isSubmitting ? "Saving…" : "Save standard"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

@@ -108,7 +108,7 @@ export function DistributionClient() {
   const totalCols = 4 + dests.length + 3
 
   return (
-    <div className="space-y-5 animate-fade-in-up">
+    <div className="space-y-5">
       <PageHeader
         title="Daily Distribution Analysis"
         description={data ? `${productName} · ${period}` : "Finished goods produced, distributed and returned, day by day"}

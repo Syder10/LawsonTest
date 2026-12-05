@@ -115,7 +115,7 @@ export function DispatchClient({ canWrite }: { canWrite: boolean }) {
   ]
 
   return (
-    <div className="space-y-5 animate-fade-in-up">
+    <div className="space-y-5">
       <PageHeader
         title="Dispatch"
         description={data ? `${fmt(loads)} loads · ${fmt(grandTotal)} cartons` : "Outbound delivery log"}

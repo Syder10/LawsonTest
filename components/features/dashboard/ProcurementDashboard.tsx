@@ -13,7 +13,7 @@ import {
   Stamp,
   Warehouse,
 } from "lucide-react"
-import { Card, CardHeader, Chip, EmptyState, Eyebrow, StatTile } from "@/components/primitives"
+import { Card, CardHeader, Chip, EmptyState, StatTile } from "@/components/primitives"
 import { fmt, fmt1, shortDay } from "@/components/features/dashboard/manager/viz"
 import {
   REPORT_THRESHOLDS,
@@ -76,7 +76,7 @@ const byNeed = (a: ProcurementMaterialStatus, b: ProcurementMaterialStatus) =>
 const COVER_ROWS = 8
 const RECEIPT_ROWS = 6
 
-export function ProcurementDashboard({ userName = null }: { userName?: string | null }) {
+export function ProcurementDashboard() {
   const [report, setReport] = useState<Report | null>(null)
   const [loading, setLoading] = useState(true)
   const seqRef = useRef(0)
@@ -115,19 +115,14 @@ export function ProcurementDashboard({ userName = null }: { userName?: string | 
     }
   }, [report])
 
-  const hour = new Date().getHours()
-  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
-
   return (
     <div className="space-y-6">
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-hairline">
         <div className="min-w-0">
-          <Eyebrow>Lawson Limited Company</Eyebrow>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight mt-0.5">Procurement</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight">Procurement</h1>
           <p className="text-sm text-ink-secondary mt-1">
-            {greeting}
-            {userName ? `, ${userName}` : ""}. Material stock, days of cover and what to buy next.
+            Material stock, days of cover and what to buy next.
           </p>
           {report && view && (
             <p className="text-xs font-medium text-ink-muted mt-1 tnum flex items-center flex-wrap gap-x-1.5">

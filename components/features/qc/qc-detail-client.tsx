@@ -26,7 +26,15 @@ import {
   type QcStatus,
 } from "@/lib/domain/qc"
 import type { QcRecordAmendmentRow, QcRecordResultRow, QcRecordRow } from "@/lib/db/types"
-import { Card, Chip, DataTable, EmptyState, PageHeader, type Column } from "@/components/primitives"
+import { Card, Chip, DataTable, EmptyState, Field, PageHeader, Select, TextArea, TextInput, type Column } from "@/components/primitives"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 
 export function QcDetailClient({ recordId }: { recordId: string }) {
@@ -68,7 +76,7 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
 
   const submitAmendment = async () => {
     if (!amendField || !amendNewVal.trim() || !amendReason.trim()) {
-      toast.error("Please provide the field, new value, and a reason for amendment.")
+      toast.error("Enter the corrected value and a reason.")
       return
     }
 
@@ -85,14 +93,14 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
         }),
       })
 
-      if (!res.ok) throw new Error("Failed to save amendment")
-      toast.success("Amendment logged to audit history")
+      if (!res.ok) throw new Error("The correction didn’t save")
+      toast.success("Correction saved")
       setIsAmending(false)
       setAmendNewVal("")
       setAmendReason("")
       load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to amend record")
+      toast.error(err instanceof Error ? err.message : "The correction didn’t save")
     } finally {
       setSavingAmend(false)
     }
@@ -112,7 +120,7 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
       <Card padded>
         <EmptyState
           icon={<AlertCircle className="w-6 h-6 text-critical" />}
-          title="Inspection Record Not Found"
+          title="Inspection not found"
           description="The requested QC record could not be loaded or you do not have permission to view it."
           action={
             <Link
@@ -175,7 +183,7 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
   ]
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto animate-fade-in-up pb-16">
+    <div className="space-y-6 max-w-4xl mx-auto pb-16">
       <PageHeader
         title={record.record_reference}
         description={`${typeDef?.label || record.record_type} · ${record.category.toUpperCase()}`}
@@ -185,7 +193,7 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-card text-xs font-bold text-ink-secondary hover:border-brand transition-colors"
+              className="min-h-11 sm:min-h-9 px-3 flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-card text-sm font-semibold text-ink-secondary hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.97]"
             >
               <Printer className="w-3.5 h-3.5" aria-hidden="true" /> Print
             </button>
@@ -195,9 +203,9 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
                 setAmendOldVal(String(results[0]?.numeric_value ?? results[0]?.text_value ?? ""))
                 setIsAmending(true)
               }}
-              className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-card text-xs font-bold text-ink-secondary hover:border-brand transition-colors"
+              className="min-h-11 sm:min-h-9 px-3 flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-card text-sm font-semibold text-ink-secondary hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.97]"
             >
-              <Edit3 className="w-3.5 h-3.5" aria-hidden="true" /> Amend Record
+              <Edit3 className="w-3.5 h-3.5" aria-hidden="true" /> Correct record
             </button>
           </div>
         }
@@ -211,18 +219,18 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
       >
         <div className="flex items-center gap-3">
           {record.record_status === "in_range" ? (
-            <ShieldCheck className="w-8 h-8 text-emerald-600 shrink-0" />
+            <ShieldCheck className="w-8 h-8 text-good shrink-0" />
           ) : (
-            <ShieldAlert className="w-8 h-8 text-amber-600 shrink-0" />
+            <ShieldAlert className="w-8 h-8 text-warning shrink-0" />
           )}
           <div>
-            <h2 className="text-base font-black uppercase tracking-tight">
+            <h2 className="text-base font-bold">
               {statusCfg?.label || record.record_status}
             </h2>
             <p className="text-xs opacity-90 mt-0.5">
               {record.record_status === "in_range"
-                ? "All evaluated measurements comply with active Quality Control standards."
-                : "One or more parameters deviate from approved QC reference specifications."}
+                ? "Every reading is within its QC standard."
+                : "At least one reading is outside its QC standard."}
             </p>
           </div>
         </div>
@@ -236,19 +244,19 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
       {/* Metadata Card */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div className="bg-surface-card p-4 rounded-xl border border-hairline">
-          <span className="text-xs font-bold text-ink-secondary">Inspector / Officer</span>
+          <span className="text-xs font-bold text-ink-secondary">Inspected by</span>
           <p className="text-sm font-bold text-ink-primary mt-1">{record.submitted_by}</p>
         </div>
         <div className="bg-surface-card p-4 rounded-xl border border-hairline">
-          <span className="text-xs font-bold text-ink-secondary">Day of Week</span>
+          <span className="text-xs font-bold text-ink-secondary">Day</span>
           <p className="text-sm font-bold text-ink-primary mt-1">{record.day_name || "—"}</p>
         </div>
         <div className="bg-surface-card p-4 rounded-xl border border-hairline">
-          <span className="text-xs font-bold text-ink-secondary">Batch / Lot</span>
+          <span className="text-xs font-bold text-ink-secondary">Batch</span>
           <p className="text-sm font-bold text-ink-primary mt-1">{record.batch_no || "—"}</p>
         </div>
         <div className="bg-surface-card p-4 rounded-xl border border-hairline">
-          <span className="text-xs font-bold text-ink-secondary">Origin / Supplier</span>
+          <span className="text-xs font-bold text-ink-secondary">Origin or supplier</span>
           <p className="text-sm font-bold text-ink-primary mt-1">
             {record.origin || record.supplier || "Lawson Internal"}
           </p>
@@ -259,12 +267,12 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
       <Card padded className="space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-hairline">
           <div>
-            <h3 className="text-sm font-bold text-ink-primary">Parameter Evaluation Breakdown</h3>
+            <h3 className="text-sm font-bold text-ink-primary">Readings</h3>
             <p className="text-xs text-ink-secondary">
-              Recorded measurements evaluated against QC Manager-controlled reference ranges.
+              Each reading against the limit the QC manager has set for it.
             </p>
           </div>
-          <Chip tone="neutral">{results.length} Parameters</Chip>
+          <Chip tone="neutral">{results.length} readings</Chip>
         </div>
 
         <DataTable
@@ -286,7 +294,7 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
         <Card padded className="space-y-3">
           <div className="flex items-center gap-2 text-ink-secondary">
             <History className="w-4 h-4 text-brand-solid" />
-            <h3 className="text-sm font-bold text-ink-primary">Record Amendment Audit History</h3>
+            <h3 className="text-sm font-bold text-ink-primary">Corrections</h3>
           </div>
           <div className="space-y-2">
             {amendments.map((a) => (
@@ -309,21 +317,27 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
         </Card>
       )}
 
-      {/* Amendment Modal */}
-      {isAmending && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <Card padded className="w-full max-w-md space-y-4 bg-surface-card">
-            <div>
-              <h3 className="text-base font-bold text-ink-primary">Amend Inspection Record</h3>
-              <p className="text-xs text-ink-secondary mt-0.5">
-                Every correction is recorded to the audit log with your user ID and timestamp.
-              </p>
-            </div>
+      {/* On the Dialog primitive. The hand-rolled overlay this replaced had no focus
+          trap, no Escape, no scroll lock, labels not tied to their inputs, and 12px
+          inputs — which make iOS zoom the page on every focus. */}
+      <Dialog open={isAmending} onOpenChange={(open) => !savingAmend && setIsAmending(open)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Correct this inspection</DialogTitle>
+            <DialogDescription>Every correction is kept in the audit history with your name and the time.</DialogDescription>
+          </DialogHeader>
 
-            <div className="space-y-3">
-              <div>
-                <label className="text-xs font-bold text-ink-secondary">Field to Correct</label>
-                <select
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void submitAmendment()
+            }}
+          >
+            <Field label="Field" required>
+              {(p) => (
+                <Select
+                  {...p}
                   value={amendField}
                   onChange={(e) => {
                     const f = e.target.value
@@ -331,50 +345,35 @@ export function QcDetailClient({ recordId }: { recordId: string }) {
                     const found = results.find((r) => r.parameter_label === f)
                     setAmendOldVal(String(found?.numeric_value ?? found?.text_value ?? ""))
                   }}
-                  className="w-full h-10 px-3 mt-1 rounded-xl border border-hairline bg-surface-sunken text-xs text-ink-primary"
                 >
                   {results.map((r) => (
                     <option key={r.id} value={r.parameter_label}>
                       {r.parameter_label}
                     </option>
                   ))}
-                </select>
-              </div>
+                </Select>
+              )}
+            </Field>
 
-              <div>
-                <label className="text-xs font-bold text-ink-secondary">Corrected / New Value</label>
-                <input
-                  type="text"
-                  value={amendNewVal}
-                  onChange={(e) => setAmendNewVal(e.target.value)}
-                  placeholder="Enter corrected value"
-                  className="w-full h-10 px-3 mt-1 rounded-xl border border-hairline bg-surface-sunken text-xs text-ink-primary focus:border-brand"
-                />
-              </div>
+            <Field label="Corrected value" required hint={amendOldVal ? `Currently ${amendOldVal}` : undefined}>
+              {(p) => <TextInput {...p} value={amendNewVal} onChange={(e) => setAmendNewVal(e.target.value)} required />}
+            </Field>
 
-              <div>
-                <label className="text-xs font-bold text-ink-secondary">Reason for Correction *</label>
-                <textarea
-                  value={amendReason}
-                  onChange={(e) => setAmendReason(e.target.value)}
-                  placeholder="e.g. Typo in manual entry, re-tested sample, etc."
-                  rows={2}
-                  className="w-full p-2.5 mt-1 rounded-xl border border-hairline bg-surface-sunken text-xs text-ink-primary focus:border-brand"
-                />
-              </div>
-            </div>
+            <Field label="Reason" required hint="For example: typing error, or the sample was re-tested.">
+              {(p) => <TextArea {...p} rows={2} value={amendReason} onChange={(e) => setAmendReason(e.target.value)} required />}
+            </Field>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-hairline">
-              <Button variant="outline" size="sm" onClick={() => setIsAmending(false)}>
+            <DialogFooter className="border-t border-hairline pt-4">
+              <Button type="button" variant="outline" onClick={() => setIsAmending(false)} disabled={savingAmend}>
                 Cancel
               </Button>
-              <Button size="sm" onClick={submitAmendment} disabled={savingAmend} className="bg-brand-solid text-brand-ink">
-                {savingAmend ? "Logging…" : "Save Amendment"}
+              <Button type="submit" disabled={savingAmend}>
+                {savingAmend ? "Saving…" : "Save correction"}
               </Button>
-            </div>
-          </Card>
-        </div>
-      )}
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

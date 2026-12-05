@@ -273,8 +273,8 @@ export default function Mvp3DScene({ isMe = false }: Mvp3DSceneProps) {
       className="relative w-full h-44 sm:h-48 cursor-grab active:cursor-grabbing select-none flex items-center justify-center overflow-hidden"
       aria-label="3D Interactive MVP Trophy"
     >
-      <div className="absolute bottom-1 right-2 pointer-events-none text-[10px] font-bold text-white/50 tracking-wider uppercase">
-        Drag to spin ✦
+      <div className="absolute bottom-1 right-2 pointer-events-none text-xs font-bold text-white/50 tracking-wider uppercase">
+        Drag to spin
       </div>
     </div>
   )

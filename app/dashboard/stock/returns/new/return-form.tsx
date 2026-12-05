@@ -92,7 +92,7 @@ export function ReturnForm() {
   }
 
   return (
-    <div className="space-y-5 max-w-xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-xl mx-auto">
       <PageHeader
         title="Record product return"
         description="Log finished goods returned to warehouse stock"
@@ -127,7 +127,7 @@ export function ReturnForm() {
 
       <Card padded className="space-y-4">
         <Eyebrow>Source & Vehicle</Eyebrow>
-        <Field label="Branch / Source" required error={errors.returnedFrom}>
+        <Field label="Branch or source" required error={errors.returnedFrom}>
           {(p) => (
             <Select
               {...p}
@@ -167,7 +167,7 @@ export function ReturnForm() {
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Car / Vehicle registration" error={errors.vehicleReg}>
+          <Field label="Vehicle registration" error={errors.vehicleReg}>
             {(p) => (
               <TextInput
                 {...p}
@@ -216,7 +216,7 @@ export function ReturnForm() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Repack (Restocked)" error={errors[`repack_${product}`]}>
+                  <Field label="Repack (restocked)" error={errors[`repack_${product}`]}>
                     {(p) => (
                       <NumberInput
                         {...p}
@@ -226,7 +226,7 @@ export function ReturnForm() {
                       />
                     )}
                   </Field>
-                  <Field label="Spoilage (Write-off)" error={errors[`spoilage_${product}`]}>
+                  <Field label="Spoilage (write-off)" error={errors[`spoilage_${product}`]}>
                     {(p) => (
                       <NumberInput
                         {...p}
@@ -245,7 +245,7 @@ export function ReturnForm() {
         {grandTotal > 0 && (
           <div className="flex items-center justify-between rounded-xl border border-hairline bg-surface-card px-4 py-3">
             <div>
-              <p className="text-xs font-bold text-ink-secondary">Return Summary</p>
+              <p className="text-xs font-bold text-ink-secondary">Summary</p>
               <p className="text-xs text-ink-muted">
                 {totalRepack.toLocaleString()} repacked · {totalSpoilage.toLocaleString()} spoilage
               </p>

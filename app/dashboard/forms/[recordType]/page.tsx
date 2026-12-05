@@ -66,7 +66,7 @@ export default async function RecordTypePage(
     const isNightRollover = initialShift === "Night" && initialDate !== isoToday(now)
 
     return (
-        <div className="space-y-6 max-w-4xl mx-auto animate-fade-in-up">
+        <div className="space-y-6 max-w-4xl mx-auto">
             <PageHeader
                 backHref="/dashboard/forms"
                 backLabel="Back to record types"

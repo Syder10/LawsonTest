@@ -61,7 +61,7 @@ export function DonationForm() {
   }
 
   return (
-    <div className="space-y-5 max-w-xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-xl mx-auto">
       <PageHeader
         title="Record product donation"
         description="Log promotional cartons, CSR donations, or management samples"
@@ -125,7 +125,7 @@ export function DonationForm() {
 
       <Card padded className="space-y-4">
         <Eyebrow>Beneficiary / Purpose</Eyebrow>
-        <Field label="Recipient or Event" required hint="e.g. Festival Sponsorship, Di Asa, Media Samples, VIP" error={errors.recipient}>
+        <Field label="Recipient or event" required hint="e.g. Festival Sponsorship, Di Asa, Media Samples, VIP" error={errors.recipient}>
           {(p) => (
             <TextInput
               {...p}

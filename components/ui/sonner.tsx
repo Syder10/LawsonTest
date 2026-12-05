@@ -15,6 +15,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps['theme']}
       className="toaster group"
+      // Bottom offset from a CSS variable (globals.css, --toast-bottom). Sonner's own
+      // defaults (16px on phones, 32px wider) put a bottom-center toast BEHIND the
+      // fixed phone tab bar, so a supervisor never saw "Record saved". The variable
+      // lifts toasts above the bar only on pages that have one, and below `md`, where
+      // it shows — sonner's phone breakpoint (600px) is not the app's (768px), so a
+      // plain number could not cover both.
+      offset={{ bottom: 'var(--toast-bottom)' }}
+      mobileOffset={{ bottom: 'var(--toast-bottom)' }}
       toastOptions={{
         classNames: {
           toast: 'rounded-xl border shadow-lg',

@@ -9,6 +9,14 @@ import { cn } from "@/lib/utils"
  * semantic tokens. `onDark` is the one thing the tile needs to know about its own
  * colour: the elite badges sit on a near-black fill, where the neutral ink tokens
  * would drop to roughly 3.5:1 on the supporting lines.
+ *
+ * No violet or purple (house rule): the two badges that had them moved to sky.
+ *
+ * Dark mode: the light tiles (bg-*-50) had no dark variant, so in dark mode the
+ * supporting text — which follows the ink tokens and turns light — sat on a
+ * near-white tile and vanished. Light tiles now drop to the raised surface in dark
+ * mode and keep their hue in the icon, label and ring, which is where the badge's
+ * identity reads anyway.
  */
 export interface BadgeMeta {
   label: string
@@ -31,10 +39,10 @@ export const BADGE_META: Record<string, BadgeMeta> = {
   submissions_200:   { label: "Double Century",   desc: "200 submissions",                         icon: Medal,     color: "text-orange-500",  bg: "bg-orange-50",   ring: "ring-orange-200"  },
   submissions_300:   { label: "Triple Crown",     desc: "300 submissions",                         icon: Trophy,    color: "text-yellow-600",  bg: "bg-yellow-50",   ring: "ring-yellow-200"  },
   submissions_400:   { label: "400 Club",         desc: "400 submissions",                         icon: Trophy,    color: "text-cyan-600",    bg: "bg-cyan-50",     ring: "ring-cyan-200"    },
-  submissions_500:   { label: "Half-K Legend",    desc: "500 submissions",                         icon: Award,     color: "text-violet-600",  bg: "bg-violet-50",   ring: "ring-violet-200"  },
+  submissions_500:   { label: "Half-K Legend",    desc: "500 submissions",                         icon: Award,     color: "text-sky-700",     bg: "bg-sky-50",      ring: "ring-sky-200"     },
   submissions_750:   { label: "750 Warrior",      desc: "750 submissions",                         icon: Award,     color: "text-rose-500",    bg: "bg-rose-50",     ring: "ring-rose-200"    },
   submissions_1000:  { label: "1K Elite",         desc: "1,000 submissions",                       icon: Zap,       color: "text-yellow-400",  bg: "bg-zinc-900",    ring: "ring-yellow-400",  onDark: true },
-  submissions_1500:  { label: "1.5K Master",      desc: "1,500 submissions",                       icon: Zap,       color: "text-purple-300",  bg: "bg-purple-900",  ring: "ring-purple-400",  onDark: true },
+  submissions_1500:  { label: "1.5K Master",      desc: "1,500 submissions",                       icon: Zap,       color: "text-sky-300",     bg: "bg-slate-900",   ring: "ring-sky-400",     onDark: true },
   submissions_2000:  { label: "2K Immortal",      desc: "2,000 submissions — hall of fame",        icon: Zap,       color: "text-red-300",     bg: "bg-red-900",     ring: "ring-red-400",     onDark: true },
   streak_5:          { label: "On a Roll",        desc: "5-shift streak",                          icon: FlameIcon, color: "text-orange-500",  bg: "bg-orange-50",   ring: "ring-orange-200"  },
   streak_10:         { label: "Unstoppable",      desc: "10-shift streak",                         icon: FlameIcon, color: "text-orange-600",  bg: "bg-orange-100",  ring: "ring-orange-300"  },
@@ -61,14 +69,16 @@ export function BadgeCard({ type, earnedAt }: { type: string; earnedAt: string }
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-1 rounded-2xl p-3 text-center ring-2 transition-transform duration-200",
-        "motion-safe:hover:scale-[1.03]",
+        // No hover scale: the tile is not interactive, so it should not answer the
+        // pointer as if it were.
+        "flex flex-col items-center gap-1 rounded-2xl p-3 text-center ring-2",
         m.bg,
+        !m.onDark && "dark:bg-surface-raised",
         m.ring,
       )}
     >
       <Icon className={cn("h-5 w-5 shrink-0", m.color)} aria-hidden="true" />
-      <p className={cn("text-xs font-bold uppercase leading-tight tracking-wide", m.color)}>{m.label}</p>
+      <p className={cn("text-sm font-bold leading-tight", m.color)}>{m.label}</p>
       <p className={cn("text-xs leading-tight", m.onDark ? "text-white/70" : "text-ink-secondary")}>{m.desc}</p>
       <p className={cn("text-xs", m.onDark ? "text-white/50" : "text-ink-muted")}>
         <span className="sr-only">Earned </span>{earned}

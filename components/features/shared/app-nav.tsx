@@ -69,6 +69,8 @@ export function BottomTabs({ role }: { role: string }) {
   return (
     <nav
       aria-label="Main"
+      // Read by globals.css (--toast-bottom) to lift toasts above this bar.
+      data-bottom-tabs=""
       // No backdrop-blur: behind a 95%-opaque background a 4px blur is invisible, so
       // it was a backdrop-filter on a viewport-wide bar present on EVERY dashboard
       // page — re-sampled whenever the content behind it repaints — bought for an

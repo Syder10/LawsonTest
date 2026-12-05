@@ -179,7 +179,7 @@ export function MonthlyReportClient() {
   const branchStatement = report ? buildBranchStatement(report) : null
 
   return (
-    <div className="space-y-5 animate-fade-in-up pb-12">
+    <div className="space-y-5 pb-12">
       <style>{PRINT_CSS}</style>
 
       <div className="no-print space-y-5">
@@ -226,7 +226,7 @@ export function MonthlyReportClient() {
                 key={p.key}
                 onClick={() => { setSelectedProduct(p.key); setIsEditingOpening(false) }}
                 aria-pressed={selectedProduct === p.key}
-                className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                className={`px-4 py-2 rounded-lg text-xs font-bold transition-[background-color,color,transform] active:scale-[0.97] ${
                   selectedProduct === p.key
                     ? "bg-surface-card text-ink-primary shadow-sm"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -484,7 +484,7 @@ export function MonthlyReportClient() {
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 Weeks: 1 = 1st–7th, 2 = 8th–14th, 3 = 15th–21st, 4 = 22nd–28th, 5 = 29th to month end.
               </p>
             </div>
@@ -576,7 +576,7 @@ export function MonthlyReportClient() {
               </table>
             </div>
             {report.unassignedSales > 0 && (
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-xs text-ink-muted">
                 Other destinations: {formatQty(report.unassignedSales)} cartons were dispatched to places that are not on the current branch list, so they have their own column.
               </p>
             )}

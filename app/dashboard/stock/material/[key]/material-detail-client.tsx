@@ -122,7 +122,7 @@ export function MaterialDetailClient({
     { key: "by", header: "By", hideOnMobile: true, cell: (c) => c.by ?? "—" },
   ]
   return (
-    <div className="space-y-5 max-w-5xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-5xl mx-auto">
       <Link
         href={backHref}
         className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-secondary hover:text-brand transition-colors"

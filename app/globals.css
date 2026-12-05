@@ -471,6 +471,24 @@
   }
 }
 
+/* ── Toast offset (components/ui/sonner.tsx) ───────────────────────────────────
+   Sonner's own values by default — 16px under its 600px breakpoint, 32px above —
+   then, below `md` on pages with the fixed tab bar ([data-bottom-tabs]), lifted
+   clear of the bar: its 3.5rem height, the iOS home-indicator inset, and a gap. */
+:root {
+  --toast-bottom: 16px;
+}
+@media (min-width: 601px) {
+  :root {
+    --toast-bottom: 32px;
+  }
+}
+@media (max-width: 767.98px) {
+  body:has([data-bottom-tabs]) {
+    --toast-bottom: calc(3.5rem + env(safe-area-inset-bottom) + 12px);
+  }
+}
+
 /* ── Hero panel (SupervisorDashboard) ──────────────────────────────────────── */
 .hero-panel {
   background-image: linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
@@ -478,7 +496,8 @@
 
 /* ── Splash screen (app/page.tsx) ──────────────────────────────────────────── */
 .glass-button-hero {
-  @apply relative overflow-hidden px-8 py-4 rounded-full font-bold transition-all;
+  @apply relative overflow-hidden px-8 py-4 rounded-full font-bold;
+  transition-property: transform, box-shadow;
   background: linear-gradient(135deg, var(--brand-solid) 0%, var(--brand) 100%);
   color: var(--brand-ink);
   box-shadow: 0 10px 30px color-mix(in oklab, var(--brand) 30%, transparent);

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { motion, AnimatePresence } from "framer-motion"
 import {
   RefreshCw,
   Package,
@@ -27,7 +26,7 @@ import { fmt, fmt1 } from "@/components/features/dashboard/manager/viz"
 import { isDepartmentReport, type AnalyticsResponse } from "@/lib/domain/analytics-contract"
 import type { MaterialStatus } from "@/lib/domain/stock-status"
 import { isAllTime, requestFrom, ALL_TIME_LABEL } from "@/lib/domain/date-window"
-import { Card, Eyebrow, EmptyState, StatTile } from "@/components/primitives"
+import { Card, EmptyState, StatTile } from "@/components/primitives"
 import {
   parseManagerFiltersFromParams,
   filtersToSearchParams,
@@ -46,19 +45,6 @@ const kpiValue = (v: number | null) => (v === null ? "—" : Number.isInteger(v)
 const alcoholEach = (materials: MaterialStatus[]): string | undefined => {
   const each = materials.find((m) => m.key === "alcohol")?.unitEach
   return each ? `${each.qty.toLocaleString()} ${each.unit} each` : undefined
-}
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.06 },
-  },
-}
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.25 } },
 }
 
 /**
@@ -148,16 +134,12 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
   return (
     <div className="space-y-4">
       {/* Header */}
-      <motion.header
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
+      <header
         className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-hairline"
       >
         <div>
-          <Eyebrow>Lawson Limited Company</Eyebrow>
-          <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight mt-0.5">
-            {dept ? dept.department : "Production Analysis"}
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink-primary leading-tight">
+            {dept ? dept.department : "Production analysis"}
           </h1>
           {dept && <p className="text-sm text-ink-secondary mt-1">{dept.summary}</p>}
           {report && (
@@ -208,26 +190,21 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
             Refresh
           </button>
         </div>
-      </motion.header>
+      </header>
 
       {/* Phase 3: Sticky filter bar with department tabs & phone collapse */}
       <FilterBar filters={filters} onChange={handleFilterChange} lockedDepartment={lockedDepartment} />
 
       {/* Main Content Area with Framer Motion Transitions */}
       <div className={loading && report ? "opacity-60 transition-opacity" : "transition-opacity"}>
-        <AnimatePresence mode="wait">
           {/* ── OVERVIEW ───────────────────────────────────────────────────── */}
           {overview && (
-            <motion.div
+            <div
               key="overview-scope"
-              variants={containerVariants}
-              initial="hidden"
-              animate="show"
-              exit={{ opacity: 0, y: -4 }}
               className="space-y-5"
             >
               {/* Finished goods: cumulative warehouse balance */}
-              <motion.div variants={itemVariants} className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <StatTile
                   label="Bitters — on hand"
                   value={overview.finishedGoods.bitters}
@@ -244,9 +221,9 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
                   icon={<Warehouse className="w-5 h-5" />}
                   accent="ginger"
                 />
-              </motion.div>
+              </div>
 
-              <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <StatTile
                   label="Total production"
                   value={overview.totals.production_cartons}
@@ -276,36 +253,32 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
                   unit="bags"
                   icon={<Layers className="w-5 h-5" />}
                 />
-              </motion.div>
+              </div>
 
-              <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2">
                   <ProductionTrend data={overview.byDay} onSelectDay={setSelectedDay} label="Cartons produced" />
                 </div>
                 <GroupBreakdown data={overview.byGroup} shiftData={overview.byShift} />
-              </motion.div>
+              </div>
 
-              <motion.div variants={itemVariants}>
+              <div>
                 <BomPanel
                   bitters={overview.totals.bitters_cartons}
                   ginger={overview.totals.ginger_cartons}
                   bom={overview.bom}
                 />
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           )}
 
           {/* ── DEPARTMENT ─────────────────────────────────────────────────── */}
           {dept && (
-            <motion.div
+            <div
               key={`dept-scope-${dept.department}`}
-              variants={containerVariants}
-              initial="hidden"
-              animate="show"
-              exit={{ opacity: 0, y: -4 }}
               className="space-y-5"
             >
-              <motion.div variants={itemVariants} className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {dept.kpis.map((k) => (
                   <StatTile
                     key={k.key}
@@ -327,9 +300,9 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
                     accent={k.goodDirection === "down" ? "warning" : "brand"}
                   />
                 ))}
-              </motion.div>
+              </div>
 
-              <motion.div variants={itemVariants} className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                 <div className="lg:col-span-2">
                   <ProductionTrend
                     data={dept.byDay}
@@ -340,51 +313,51 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
                   />
                 </div>
                 <GroupBreakdown data={dept.byGroup} shiftData={dept.byShift} productSplit={dept.productSplit} label={dept.trend.label} />
-              </motion.div>
+              </div>
 
               {/* Department Pivot Analysis Tables */}
               {dept.department === "Packaging" && (
-                <motion.div variants={itemVariants} className="pt-2">
+                <div className="pt-2">
                   <PackagingPivotTable
                     initialYear={pivotInitialYear}
                     initialMonth={pivotInitialMonth}
                     onSelectDay={setSelectedDay}
                   />
-                </motion.div>
+                </div>
               )}
 
               {dept.department === "Blowing" && (
-                <motion.div variants={itemVariants} className="pt-2">
+                <div className="pt-2">
                   <BlowingPivotTable
                     initialYear={pivotInitialYear}
                     initialMonth={pivotInitialMonth}
                     onSelectDay={setSelectedDay}
                   />
-                </motion.div>
+                </div>
               )}
 
               {dept.department === "Filling Line" && (
-                <motion.div variants={itemVariants} className="pt-2">
+                <div className="pt-2">
                   <FillingPivotTable
                     initialYear={pivotInitialYear}
                     initialMonth={pivotInitialMonth}
                     onSelectDay={setSelectedDay}
                   />
-                </motion.div>
+                </div>
               )}
 
               {dept.department === "Alcohol and Blending" && (
-                <motion.div variants={itemVariants} className="pt-2">
+                <div className="pt-2">
                   <BlendingPivotTable
                     initialYear={pivotInitialYear}
                     initialMonth={pivotInitialMonth}
                     onSelectDay={setSelectedDay}
                   />
-                </motion.div>
+                </div>
               )}
 
               {dept.materials.length === 0 && (
-                <motion.div variants={itemVariants}>
+                <div>
                   <Card>
                     <EmptyState
                       compact
@@ -393,17 +366,13 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
                       description="This department does not hold a stock ledger of its own."
                     />
                   </Card>
-                </motion.div>
+                </div>
               )}
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
 
         {report && report.materials.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: 0.1 }}
+          <div
             className="mt-5"
           >
             <MaterialsTable
@@ -412,7 +381,7 @@ export function ProductionClient({ lockedDepartment }: { lockedDepartment?: stri
               amberDays={report.thresholds.amberDays}
               onReconciled={load}
             />
-          </motion.div>
+          </div>
         )}
       </div>
 

@@ -50,7 +50,7 @@ export default async function HistoryPage({
   // stock ledger instead: on-hand per material, each row opening its full history.
   if (profile?.role === "stock" || profile?.role === "procurement") {
     return (
-      <div className="space-y-6 max-w-5xl mx-auto animate-fade-in-up">
+      <div className="space-y-6 max-w-5xl mx-auto">
         <PageHeader
           title="Stock ledger"
           description="Current on-hand by material. Open a material for its full dated history."
@@ -120,7 +120,7 @@ export default async function HistoryPage({
   const hasFilter = !!filterDate || !!filterShift || !!filterType
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto animate-fade-in-up">
+    <div className="space-y-6 max-w-5xl mx-auto">
       <PageHeader
         title="Submission history"
         description={

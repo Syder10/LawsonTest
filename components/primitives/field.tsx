@@ -65,7 +65,11 @@ export function Field({
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <label htmlFor={id} className="block text-xs font-bold uppercase tracking-wide text-ink-secondary">
+      {/* Sentence case at 14px. Was 12px bold uppercase with wide tracking, which on
+          a ten-field shift form read as a column of shouted words, and uppercase is
+          slower to read than the shape of a lowercase word. Weight still separates
+          the label from the 16px value under it. */}
+      <label htmlFor={id} className="block text-sm font-semibold text-ink-secondary">
         {label}
         {required && (
           <span className="text-critical ml-0.5" aria-hidden="true">
@@ -136,17 +140,18 @@ const CHOICE_TONE_CHECKED: Record<ChoiceTone, { box: string; accent: string }> =
     box: "has-[:checked]:border-series-ginger has-[:checked]:bg-series-ginger/10",
     accent: "accent-[var(--series-ginger)]",
   },
+  // Shifts take the brand checked state — see Chip for why the shift hues went.
   morning: {
-    box: "has-[:checked]:border-amber-500 has-[:checked]:bg-amber-500/10",
-    accent: "accent-amber-500",
+    box: "has-[:checked]:border-brand has-[:checked]:bg-brand-subtle",
+    accent: "accent-[var(--brand)]",
   },
   afternoon: {
-    box: "has-[:checked]:border-sky-500 has-[:checked]:bg-sky-500/10",
-    accent: "accent-sky-500",
+    box: "has-[:checked]:border-brand has-[:checked]:bg-brand-subtle",
+    accent: "accent-[var(--brand)]",
   },
   night: {
-    box: "has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-500/10",
-    accent: "accent-indigo-500",
+    box: "has-[:checked]:border-brand has-[:checked]:bg-brand-subtle",
+    accent: "accent-[var(--brand)]",
   },
 }
 

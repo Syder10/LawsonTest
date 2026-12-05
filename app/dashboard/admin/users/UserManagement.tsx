@@ -120,11 +120,11 @@ export default function UserManagement({ initialUsers }: { initialUsers: UserPro
     }
 
     return (
-        <div className="space-y-6 max-w-5xl mx-auto animate-fade-in-up">
+        <div className="space-y-6 max-w-5xl mx-auto">
 
             {/* Header */}
             <PageHeader
-                title="User Management"
+                title="User management"
                 description={`${users.length} account${users.length !== 1 ? "s" : ""} total`}
                 backHref="/dashboard"
                 actions={

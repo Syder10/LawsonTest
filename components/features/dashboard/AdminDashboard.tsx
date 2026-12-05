@@ -28,7 +28,7 @@ const AREAS = [
 
 export function AdminDashboard() {
   return (
-    <div className="space-y-6 animate-fade-in-up">
+    <div className="space-y-6">
       <PageHeader title="Administrator" description="Manage users, roles, departments and access." />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

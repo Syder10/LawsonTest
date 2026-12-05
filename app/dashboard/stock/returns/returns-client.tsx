@@ -171,9 +171,9 @@ export function ReturnsClient({ canWrite }: { canWrite: boolean }) {
   ]
 
   return (
-    <div className="space-y-5 animate-fade-in-up">
+    <div className="space-y-5">
       <PageHeader
-        title="Product Returns"
+        title="Product returns"
         description={data ? `${fmt(returnCountShown)} return events · ${fmt(grandTotal)} cartons${listTruncated ? ` · latest ${fmt(data.returns.length)} listed` : ""}` : "Finished goods returned to stock"}
         actions={
           <>

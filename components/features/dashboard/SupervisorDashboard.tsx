@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, type ReactNode } from "react"
 import Link from "next/link"
-import { motion } from "framer-motion"
 import {
   Award, CalendarClock, CheckCircle2, ChevronRight, Clock, Crown, Download, FileText,
   Flame as FlameIcon, History, TrendingUp, Trophy, UserCircle,
@@ -13,7 +12,7 @@ import { Card, CardHeader, Chip, EmptyState } from "@/components/primitives"
 import { cn } from "@/lib/utils"
 import { BADGE_META, BadgeCard } from "./supervisor/badge-catalogue"
 import {
-  Fire, LRow, MVPModal, SHIFT_COLORS, ShiftCountdown, StatPill,
+  Fire, LRow, MVPModal, SHIFT_ICON, ShiftCountdown, StatPill,
   type GStats, type LEntry, type MVPData,
 } from "./supervisor/widgets"
 
@@ -93,6 +92,7 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
   const hour = now.getHours()
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
   const displayShift = stats?.assignedShift ?? stats?.currentShift ?? null
+  const ShiftIcon = (displayShift && SHIFT_ICON[displayShift]) || Clock
   const badgeTotal = Object.keys(BADGE_META).length
   const earned = stats?.badges.length ?? 0
 
@@ -100,9 +100,9 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
     <>
       {showMvp && mvp && <MVPModal mvp={mvp} onClose={() => setShowMvp(false)} />}
 
-      <div className="space-y-3 sm:space-y-4 animate-fade-in-up">
+      <div className="space-y-3 sm:space-y-4">
         {/* Hero — the one deliberately dark panel in the app (see .hero-panel). */}
-        <div className="hero-panel rounded-3xl overflow-hidden shadow-sm">
+        <div className="hero-panel rounded-2xl overflow-hidden shadow-sm">
           <div className="flex items-start justify-between gap-4 px-5 py-6 sm:px-6">
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold uppercase tracking-widest text-white/60">{greeting}</p>
@@ -119,8 +119,9 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
 
               <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 {displayShift && !stats?.dayOff && (
-                  <HeroChip className={SHIFT_COLORS[displayShift]}>
-                    <Clock className="w-3 h-3 shrink-0" aria-hidden="true" />{displayShift} shift
+                  <HeroChip>
+                    <ShiftIcon className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    {displayShift} shift
                   </HeroChip>
                 )}
                 {stats?.dayOff && (
@@ -180,10 +181,10 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
 
         {/* Quick actions */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <ActionBtn href="/dashboard/forms" icon={FileText} label="Submit Record" primary />
-          <ActionBtn href="/dashboard/history" icon={History} label="My History" />
+          <ActionBtn href="/dashboard/forms" icon={FileText} label="Submit a record" primary />
+          <ActionBtn href="/dashboard/history" icon={History} label="My history" />
           <ActionBtn href="/dashboard/profile" icon={UserCircle} label="Profile" />
-          <ActionBtn href={`/api/records/export?userId=${userId}&month=${currentMonth}`} icon={Download} label="Export Month" external />
+          <ActionBtn href={`/api/records/export?userId=${userId}&month=${currentMonth}`} icon={Download} label="Export this month" external />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
@@ -273,15 +274,10 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
         {/* MVP banner. Spans, not <p>, because a paragraph inside a button is
             invalid HTML — which is what this was. */}
         {!loading && mvp && (
-          <motion.button
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-            transition={{ type: "spring", stiffness: 350, damping: 25 }}
+          <button
             onClick={() => setShowMvp(true)}
             className={cn(
-              "group flex w-full items-center gap-3.5 rounded-2xl px-5 py-4 text-left shadow-sm transition-colors",
+              "group flex w-full items-center gap-3.5 rounded-2xl px-5 py-4 text-left shadow-sm transition-[background-color,transform] duration-[var(--dur-press)] ease-[var(--ease-out)] active:scale-[0.98]",
               mvp.isMe
                 ? "bg-brand-solid hover:bg-brand-solid-hover text-brand-ink"
                 : "border border-warning/30 bg-surface-card hover:bg-warning-subtle",
@@ -312,7 +308,7 @@ export function SupervisorDashboard({ userId }: { userId: string }) {
               className={cn("h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5", mvp.isMe ? "text-brand-ink/70" : "text-ink-muted")}
               aria-hidden="true"
             />
-          </motion.button>
+          </button>
         )}
       </div>
     </>

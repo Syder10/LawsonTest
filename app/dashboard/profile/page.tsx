@@ -17,7 +17,7 @@ export default async function ProfilePage() {
     const displayUsername = user.email?.split("@")[0] || ""
 
     return (
-        <div className="space-y-6 max-w-3xl mx-auto animate-fade-in-up">
+        <div className="space-y-6 max-w-3xl mx-auto">
             <PageHeader title="My profile" description="Your account details and password." />
             <Card padded>
                 <ProfileForm initialData={profile || {}} username={displayUsername} />

@@ -190,7 +190,7 @@ export default function RecordSelectionPage() {
     `/dashboard/forms/${encodeURIComponent(record)}?${new URLSearchParams({ date: selectedDate, shift })}`
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto animate-fade-in-up">
+    <div className="space-y-6 max-w-5xl mx-auto">
       <PageHeader
         backHref="/dashboard"
         title="Submit record"
@@ -275,10 +275,10 @@ export default function RecordSelectionPage() {
 
       {!profileLoaded && (
         <div className="space-y-4" aria-busy="true" aria-label="Loading your record types">
-          <div className="h-24 rounded-3xl border border-hairline bg-surface-sunken animate-pulse" />
+          <div className="h-24 rounded-2xl border border-hairline bg-surface-sunken animate-pulse" />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-48 rounded-3xl border border-hairline bg-surface-sunken animate-pulse" />
+              <div key={i} className="h-48 rounded-2xl border border-hairline bg-surface-sunken animate-pulse" />
             ))}
           </div>
         </div>

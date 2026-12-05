@@ -70,7 +70,7 @@ export default async function HerbsHubPage() {
   ]
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-5xl mx-auto">
       <PageHeader
         title="Herbs"
         description="On-hand per herb type · tap one for its full dated history"

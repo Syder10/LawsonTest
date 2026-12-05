@@ -157,9 +157,9 @@ export function QcHistoryClient({ isManager }: { isManager: boolean }) {
   ]
 
   return (
-    <div className="space-y-6 animate-fade-in-up pb-16">
+    <div className="space-y-6 pb-16">
       <PageHeader
-        title="Quality Control Record History"
+        title="Inspection history"
         description="Shared inspection records across all QC Officers and Quality Management"
         actions={
           <div className="flex items-center gap-2">
@@ -188,14 +188,14 @@ export function QcHistoryClient({ isManager }: { isManager: boolean }) {
       {/* KPI Tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile
-          label="Total Inspections"
+          label="Inspections"
           value={statusCounts.total}
           unit="tests"
           icon={<FlaskConical className="w-5 h-5" />}
           accent="brand"
         />
         <StatTile
-          label="In Range / Compliant"
+          label="In range"
           value={statusCounts.in_range}
           unit="passed"
           accent="neutral"
@@ -207,7 +207,7 @@ export function QcHistoryClient({ isManager }: { isManager: boolean }) {
           accent="critical"
         />
         <StatTile
-          label="Recent Records"
+          label="Recent records"
           value={records.length}
           unit="rows"
           accent="neutral"
@@ -234,7 +234,7 @@ export function QcHistoryClient({ isManager }: { isManager: boolean }) {
               onChange={(e) => setCategory(e.target.value)}
               className="h-10 px-3 rounded-xl border border-hairline bg-surface-card text-xs font-bold text-ink-primary outline-none cursor-pointer"
             >
-              <option value="">All Categories</option>
+              <option value="">All categories</option>
               {QC_CATEGORIES.map((c) => (
                 <option key={c.key} value={c.key}>
                   {c.label}
@@ -247,12 +247,12 @@ export function QcHistoryClient({ isManager }: { isManager: boolean }) {
               onChange={(e) => setStatus(e.target.value)}
               className="h-10 px-3 rounded-xl border border-hairline bg-surface-card text-xs font-bold text-ink-primary outline-none cursor-pointer"
             >
-              <option value="">All Statuses</option>
-              <option value="in_range">In Range</option>
-              <option value="out_of_range">Flagged / Out of Range</option>
-              <option value="below_range">Below Range</option>
-              <option value="above_range">Above Range</option>
-              <option value="standard_not_configured">Standard Not Configured</option>
+              <option value="">All statuses</option>
+              <option value="in_range">In range</option>
+              <option value="out_of_range">Out of range</option>
+              <option value="below_range">Below range</option>
+              <option value="above_range">Above range</option>
+              <option value="standard_not_configured">No standard set</option>
             </select>
           </div>
         </div>

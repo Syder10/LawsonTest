@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { CloudSun, Moon, Sun } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 // ============================================================================
@@ -22,11 +23,16 @@ const TONE: Record<ChipTone, string> = {
   // Product identity, matching the chart series so a chip and a bar agree.
   bitters: "bg-series-bitters/10 text-series-bitters border-series-bitters/25",
   ginger: "bg-series-ginger/10 text-series-ginger border-series-ginger/25",
-  // Shift identity: Morning sunrise amber, Afternoon sky blue, Night violet
-  morning: "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25",
-  afternoon: "bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25",
-  night: "bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+  // Shift identity is carried by the ICON (SHIFT_ICON), not a hue. The literal amber /
+  // sky / indigo this replaced sat outside the token system and collided with it: a
+  // Morning chip was the warning colour, so a shift read as an alert, and indigo is a
+  // step from violet. A neutral chip with a sun or a moon needs no legend.
+  morning: "bg-surface-sunken text-ink-secondary border-hairline",
+  afternoon: "bg-surface-sunken text-ink-secondary border-hairline",
+  night: "bg-surface-sunken text-ink-secondary border-hairline",
 }
+
+const SHIFT_ICON: Partial<Record<ChipTone, typeof Sun>> = { morning: Sun, afternoon: CloudSun, night: Moon }
 
 export function Chip({
   children,
@@ -39,6 +45,7 @@ export function Chip({
   icon?: ReactNode
   className?: string
 }) {
+  const ShiftIcon = SHIFT_ICON[tone]
   return (
     <span
       className={cn(
@@ -47,7 +54,7 @@ export function Chip({
         className,
       )}
     >
-      {icon}
+      {icon ?? (ShiftIcon && <ShiftIcon className="w-3 h-3 shrink-0 text-ink-muted" aria-hidden="true" />)}
       {children}
     </span>
   )

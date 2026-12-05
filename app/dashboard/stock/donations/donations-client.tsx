@@ -136,9 +136,9 @@ export function DonationsClient({ canWrite }: { canWrite: boolean }) {
   ]
 
   return (
-    <div className="space-y-5 animate-fade-in-up">
+    <div className="space-y-5">
       <PageHeader
-        title="Product Donations & Samples"
+        title="Donations and samples"
         description={data ? `${fmt(donationCountShown)} records · ${fmt(grandTotal)} cartons disbursed${listTruncated ? ` · latest ${fmt(data.donations.length)} listed` : ""}` : "Promotional and CSR finished goods outflows"}
         actions={
           <>

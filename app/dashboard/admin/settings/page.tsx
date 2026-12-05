@@ -65,7 +65,7 @@ export default async function AdminSettingsPage() {
   ].filter((m): m is { file: string; what: string } => m !== null)
 
   return (
-    <div className="space-y-5 max-w-3xl mx-auto animate-fade-in-up">
+    <div className="space-y-5 max-w-3xl mx-auto">
       <PageHeader
         title="Settings"
         description="The forecast, conversions and recipes behind every projection."

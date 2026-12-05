@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { motion } from "framer-motion"
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react"
 import { DEPARTMENTS, PRODUCTS } from "@/lib/domain/record-types"
 import { hasProductSplit } from "@/lib/domain/dept-metrics"
@@ -9,7 +8,7 @@ import { SHIFT_ORDER, shiftTone } from "@/lib/shift-config"
 import { ALL_TIME } from "@/lib/domain/date-window"
 import { monthWindow, previousMonthWindow } from "@/lib/domain/period"
 import type { ManagerFilters } from "@/lib/domain/manager-filters"
-import { Chip } from "@/components/primitives"
+import { Chip, ToggleChip } from "@/components/primitives"
 import {
   Sheet,
   SheetContent,
@@ -128,47 +127,19 @@ export function FilterBar({
     <div className="sticky top-16 z-20 bg-surface-page/95 backdrop-blur-md pt-2 pb-3 -mx-4 sm:-mx-6 px-4 sm:px-6 border-b border-hairline/70 shadow-xs space-y-2">
       {/* ── DEPARTMENT TABS (none when the view is pinned to one department) ── */}
       {!lockedDepartment && (
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <button
-          onClick={() => selectDepartment("")}
-          className={`relative h-8 px-3 text-xs font-bold rounded-lg transition-colors shrink-0 ${
-            filters.department === ""
-              ? "text-brand-ink"
-              : "bg-surface-card text-ink-secondary border border-hairline hover:border-brand hover:text-ink-primary"
-          }`}
-        >
-          {filters.department === "" && (
-            <motion.div
-              layoutId="activeDeptPill"
-              className="absolute inset-0 bg-brand-solid rounded-lg shadow-xs"
-              transition={{ type: "spring", stiffness: 400, damping: 32 }}
-            />
-          )}
-          <span className="relative z-10">Overview</span>
-        </button>
-        {DEPARTMENTS.map((dept) => {
-          const isSelected = filters.department === dept
-          return (
-            <button
-              key={dept}
-              onClick={() => selectDepartment(dept)}
-              className={`relative h-8 px-3 text-xs font-bold rounded-lg transition-colors shrink-0 ${
-                isSelected
-                  ? "text-brand-ink"
-                  : "bg-surface-card text-ink-secondary border border-hairline hover:border-brand hover:text-ink-primary"
-              }`}
-            >
-              {isSelected && (
-                <motion.div
-                  layoutId="activeDeptPill"
-                  className="absolute inset-0 bg-brand-solid rounded-lg shadow-xs"
-                  transition={{ type: "spring", stiffness: 400, damping: 32 }}
-                />
-              )}
-              <span className="relative z-10">{dept}</span>
-            </button>
-          )
-        })}
+      // The pressed fill switches instantly. It used to slide between pills on a
+      // framer layoutId spring — a main-thread layout animation that ran exactly while
+      // the newly selected department's report was rendering, so it stuttered on the
+      // one action this bar exists for.
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5" role="group" aria-label="Department">
+        <ToggleChip pressed={filters.department === ""} onClick={() => selectDepartment("")} className="shrink-0">
+          Overview
+        </ToggleChip>
+        {DEPARTMENTS.map((dept) => (
+          <ToggleChip key={dept} pressed={filters.department === dept} onClick={() => selectDepartment(dept)} className="shrink-0">
+            {dept}
+          </ToggleChip>
+        ))}
       </div>
       )}
 
@@ -251,7 +222,7 @@ export function FilterBar({
           <SlidersHorizontal className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
           <span>Filters</span>
           {activeCount > 0 && (
-            <span className="w-4 h-4 rounded-full bg-brand-solid text-brand-ink text-[10px] font-bold flex items-center justify-center shrink-0">
+            <span className="w-4 h-4 rounded-full bg-brand-solid text-brand-ink text-xs font-bold flex items-center justify-center shrink-0">
               {activeCount}
             </span>
           )}
@@ -259,7 +230,7 @@ export function FilterBar({
 
         {/* Removable chips for active filters on phones */}
         {isDateFiltered && (
-          <span className="inline-flex items-center gap-1 h-7 pl-2 pr-1 rounded-lg bg-surface-sunken border border-hairline text-[11px] font-semibold text-ink-secondary shrink-0">
+          <span className="inline-flex items-center gap-1 h-7 pl-2 pr-1 rounded-lg bg-surface-sunken border border-hairline text-xs font-semibold text-ink-secondary shrink-0">
             <span>{activePreset?.label ?? `${filters.from.slice(5)} → ${filters.to.slice(5)}`}</span>
             <button
               onClick={() => set({ from: ALL_TIME, to: iso(new Date()) })}
@@ -304,7 +275,7 @@ export function FilterBar({
         {activeCount > 0 && (
           <button
             onClick={clearAllFilters}
-            className="text-[11px] font-bold text-brand hover:underline shrink-0 px-1"
+            className="text-xs font-bold text-brand hover:underline shrink-0 px-1"
           >
             Clear
           </button>
@@ -312,7 +283,7 @@ export function FilterBar({
       </div>
 
       {/* ── SCOPING DISCLAIMER ───────────────────────────────────────────── */}
-      <p className="text-[11px] text-ink-muted leading-tight px-1">
+      <p className="text-xs text-ink-muted leading-tight px-1">
         Note: Finished goods on hand is an all-time balance. Material remaining stock is current as of today; shift and date filters scope consumption and department metrics.
       </p>
 
@@ -320,7 +291,7 @@ export function FilterBar({
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto p-4 sm:p-6 space-y-4">
           <SheetHeader>
-            <SheetTitle>Filter Production Data</SheetTitle>
+            <SheetTitle>Filters</SheetTitle>
             <SheetDescription>
               Scope production totals, shift breakdown, and material burn rates.
             </SheetDescription>
@@ -328,7 +299,7 @@ export function FilterBar({
 
           <div className="space-y-4 pt-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Date Presets</p>
+              <p className="text-sm font-semibold text-ink-secondary mb-2">Date range</p>
               <div className="flex flex-wrap gap-1.5">
                 {PRESETS.map((p) => (
                   <button
@@ -347,7 +318,7 @@ export function FilterBar({
             </div>
 
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-muted mb-2">Custom Date Range</p>
+              <p className="text-sm font-semibold text-ink-secondary mb-2">Custom dates</p>
               <div className="flex items-center gap-2">
                 <input
                   type="date"
