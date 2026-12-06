@@ -10,7 +10,9 @@ import { shiftTone } from "@/lib/shift-config"
 import { useCloseOnBack } from "@/lib/use-close-on-back"
 import { Button } from "@/components/ui/button"
 
-const HIDDEN = new Set(["id", "user_id", "created_at", "updated_at", "date", "shift", "department", "material"])
+// number_of_staff: staff figures are off every dashboard (2026-12-05); the form
+// still records it, and this drawer shows every other column generically.
+const HIDDEN = new Set(["id", "user_id", "created_at", "updated_at", "date", "shift", "department", "material", "number_of_staff"])
 const label = (k: string) => k.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
 
 // Slide-over showing every record for a given day, optionally narrowed to the

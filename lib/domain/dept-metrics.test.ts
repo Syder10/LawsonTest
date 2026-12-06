@@ -337,6 +337,15 @@ describe("displayKpi (2026-11-25)", () => {
   })
 })
 
+describe("Staff on shift is off every dashboard (2026-12-05)", () => {
+  it("no department shows a staff card or reads the staff column for one", () => {
+    for (const [dept, m] of Object.entries(DEPT_METRICS)) {
+      expect(m.kpis.map((k) => k.key), dept).not.toContain("staff")
+      for (const k of m.kpis) expect(JSON.stringify(k.compute), `${dept}: ${k.key}`).not.toContain("number_of_staff")
+    }
+  })
+})
+
 describe("Packaging cards (2026-12-03)", () => {
   it("no longer shows Staff on shift", () => {
     expect(DEPT_METRICS.Packaging.kpis.map((k) => k.key)).not.toContain("staff")

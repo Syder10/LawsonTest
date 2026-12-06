@@ -212,7 +212,7 @@ export function ManagerDashboard() {
                 unit="ctn"
                 sub={
                   allTime?.firstDate
-                    ? `${fmt(allTime.calendarDays)} days since ${longDate(allTime.firstDate)}`
+                    ? `over ${fmt(allTime.workingDays)} working day${allTime.workingDays === 1 ? "" : "s"} since ${longDate(allTime.firstDate)}`
                     : allTime
                       ? "nothing recorded yet"
                       : undefined

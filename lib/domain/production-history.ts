@@ -14,8 +14,11 @@ import type { DaySeriesPoint, GroupSeriesPoint, ShiftSeriesPoint } from "@/lib/d
 //
 //   • Number() coercion of every numeric the RPCs return (PostgREST sends
 //     numeric as a string; `+` would concatenate).
-//   • The average per day: total ÷ CALENDAR days from the first record to today,
-//     inclusive — the same basis as the old 7-day "/day avg" (÷ 7 calendar days).
+//   • The average per day: total ÷ WORKING days — days on which cartons were
+//     actually produced (business decision, 2026-12-05). It was total ÷ calendar
+//     days since the first record, which counted Sundays, holidays and no-work days
+//     as days of zero output and so read low. Same basis as the pivot tables' daily
+//     average (production-pivot: total ÷ days with output), so the two now agree.
 //   • The month trend: only the span of months that hold records, with any month
 //     in between that recorded nothing shown as 0 — skipping it would draw the
 //     line straight across a stoppage and hide it.
@@ -89,14 +92,21 @@ export interface AllTimeProduction {
   total: number
   /** Date of the first packaging record on file; null when nothing has been filed. */
   firstDate: string | null
-  /** Calendar days from firstDate to today, inclusive; 0 when nothing has been filed. */
-  calendarDays: number
-  /** total ÷ calendarDays; null when nothing has been filed (shown as "—", never 0). */
+  /** Days on which cartons were produced (a packaging total above zero), all time. */
+  workingDays: number
+  /** total ÷ workingDays; null when no day has output yet (shown as "—", never 0). */
   averagePerDay: number | null
 }
 
-/** Folds the all-time year rows into one summary. `today` is YYYY-MM-DD. */
-export function allTimeProduction(years: ReadonlyArray<PeriodTotals>, today: string): AllTimeProduction {
+/**
+ * Folds the all-time year rows into one summary.
+ *
+ * `workingDays` is counted by the database: the route asks cartons_produced_by_period
+ * at day grain for the NUMBER of days with total > 0 (a count, not the rows — a row
+ * list would be cut off at PostgREST's row cap once history passed ~3 years and the
+ * average would quietly read high).
+ */
+export function allTimeProduction(years: ReadonlyArray<PeriodTotals>, workingDays: number): AllTimeProduction {
   let bitters = 0
   let ginger = 0
   let total = 0
@@ -107,9 +117,9 @@ export function allTimeProduction(years: ReadonlyArray<PeriodTotals>, today: str
     total += y.total
     if (y.firstDate && (firstDate === null || y.firstDate < firstDate)) firstDate = y.firstDate
   }
-  if (firstDate === null) return { bitters, ginger, total, firstDate, calendarDays: 0, averagePerDay: null }
-  const calendarDays = calendarDaysInclusive(firstDate, today)
-  return { bitters, ginger, total, firstDate, calendarDays, averagePerDay: total / calendarDays }
+  // Number(): the count arrives over the wire; a missing or odd value means "none".
+  const days = Math.max(0, Math.floor(Number(workingDays) || 0))
+  return { bitters, ginger, total, firstDate, workingDays: days, averagePerDay: days > 0 ? total / days : null }
 }
 
 /** Years that hold packaging records, newest first. */

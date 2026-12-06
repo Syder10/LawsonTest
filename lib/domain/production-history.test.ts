@@ -62,20 +62,34 @@ describe("calendarDaysInclusive", () => {
   })
 })
 
+// The average is total ÷ WORKING days — days with cartons produced (business
+// decision, 2026-12-05), not calendar days since the first record.
 describe("allTimeProduction", () => {
-  it("sums every year and divides by calendar days from the first record to today", () => {
-    const a = allTimeProduction([pt("2026-01-01", 600, 100, "2026-11-18"), pt("2025-01-01", 0, 0, null)], "2026-11-24")
-    expect(a).toEqual({ bitters: 600, ginger: 100, total: 700, firstDate: "2026-11-18", calendarDays: 7, averagePerDay: 100 })
+  it("sums every year and divides by the working days, not the calendar span", () => {
+    // 18–24 Nov is 7 calendar days; production on 5 of them. The old calendar basis
+    // gave 100/day; the plant worked 5 days, so it is 140.
+    const a = allTimeProduction([pt("2026-01-01", 600, 100, "2026-11-18"), pt("2025-01-01", 0, 0, null)], 5)
+    expect(a).toEqual({ bitters: 600, ginger: 100, total: 700, firstDate: "2026-11-18", workingDays: 5, averagePerDay: 140 })
   })
   it("takes the earliest first date across years", () => {
-    const a = allTimeProduction([pt("2027-01-01", 10, 0, "2027-01-03"), pt("2026-01-01", 10, 0, "2026-12-30")], "2027-01-03")
+    const a = allTimeProduction([pt("2027-01-01", 10, 0, "2027-01-03"), pt("2026-01-01", 10, 0, "2026-12-30")], 2)
     expect(a.firstDate).toBe("2026-12-30")
-    expect(a.calendarDays).toBe(5)
+    expect(a.averagePerDay).toBe(10)
   })
   it("reports no average (null, not 0) when nothing has been filed", () => {
-    expect(allTimeProduction([], "2026-11-24")).toEqual({
-      bitters: 0, ginger: 0, total: 0, firstDate: null, calendarDays: 0, averagePerDay: null,
+    expect(allTimeProduction([], 0)).toEqual({
+      bitters: 0, ginger: 0, total: 0, firstDate: null, workingDays: 0, averagePerDay: null,
     })
+  })
+  it("reports no average when records exist but no day had output", () => {
+    // Rows of 0 cartons are not working days; dividing by them would show 0/day.
+    const a = allTimeProduction([pt("2026-01-01", 0, 0, "2026-11-18")], 0)
+    expect(a.averagePerDay).toBeNull()
+  })
+  it("coerces the count the way every wire numeric is (PostgREST may send a string)", () => {
+    const a = allTimeProduction([pt("2026-01-01", 300, 0, "2026-11-18")], "3" as unknown as number)
+    expect(a.workingDays).toBe(3)
+    expect(a.averagePerDay).toBe(100)
   })
 })
 

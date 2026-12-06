@@ -46,14 +46,27 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url)
   const now = new Date()
-  // "Today" bounds the all-time average's span; it is not a record date, so
-  // shiftDateFor() does not apply. UTC, as every record date is (Ghana is UTC+0).
-  const today = now.toISOString().slice(0, 10)
 
   // All-time, one row per year: the totals, the first record date and the years
   // on record, in a single small read.
-  const yearsRes = await supabase.rpc("cartons_produced_by_period", { p_from: null, p_to: null, p_grain: "year" })
+  //
+  // Working days for the all-time average: the number of days with cartons
+  // produced. Asked as an exact COUNT of the day-grain rows with total > 0 — the
+  // count comes back in the Content-Range header and covers every matching row, so
+  // PostgREST's row cap cannot truncate it; limit(1) keeps the body to one row.
+  //
+  // NOT `head: true`: postgrest-js sends a HEAD/GET rpc's arguments as query-string
+  // text, so p_from: null would arrive as the string "null" and fail as a date. A
+  // POST keeps the arguments in the JSON body, where null stays null.
+  const [yearsRes, workingDaysRes] = await Promise.all([
+    supabase.rpc("cartons_produced_by_period", { p_from: null, p_to: null, p_grain: "year" }),
+    supabase
+      .rpc("cartons_produced_by_period", { p_from: null, p_to: null, p_grain: "day" }, { count: "exact" })
+      .gt("total", 0)
+      .limit(1),
+  ])
   if (yearsRes.error) return NextResponse.json({ error: yearsRes.error.message }, { status: 500 })
+  if (workingDaysRes.error) return NextResponse.json({ error: workingDaysRes.error.message }, { status: 500 })
   const yearRows = periodTotalsFrom(yearsRes.data as Row[] | null)
   const years = yearsOnRecord(yearRows)
 
@@ -91,7 +104,7 @@ export async function GET(request: Request) {
   const crewRows = crewTotalsFrom(crewRes.data as Row[] | null)
 
   const payload: ProductionHistoryReport = {
-    allTime: allTimeProduction(yearRows, today),
+    allTime: allTimeProduction(yearRows, workingDaysRes.count ?? 0),
     years,
     period,
     trendGrain,

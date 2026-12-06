@@ -213,7 +213,8 @@ export const DEPT_METRICS: Record<Department, DeptMetricsDef> = {
         compute: { kind: "rate", numerator: "bottles_wasted", denominator: "total_production" },
         unit: "%", goodDirection: "down", hint: "Wasted as a share of bottles filled.",
       },
-      { key: "staff", label: "Staff on shift", table: "filling_line_daily_records", compute: { kind: "sum", column: "number_of_staff" }, unit: "people" },
+      // "Staff on shift" removed (2026-12-05) — staff figures are off every dashboard,
+      // as Packaging's were on 2026-12-03. The form still records number_of_staff.
     ],
     materials: [M.caps, M.labelsBitters, M.labelsGinger],
   },
