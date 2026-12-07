@@ -42,6 +42,7 @@ export const PAGES = new Set([
   "/dashboard/qc",
   "/dashboard/qc/history",
   "/dashboard/qc/new",
+  "/dashboard/qc/reports",
   "/dashboard/qc/standards",
   "/dashboard/reports",
   "/dashboard/reports/matrix",

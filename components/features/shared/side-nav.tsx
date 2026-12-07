@@ -8,6 +8,7 @@ import {
   ClipboardList,
   Factory,
   FileSpreadsheet,
+  FileBarChart,
   FileText,
   FlaskConical,
   Gift,
@@ -56,6 +57,7 @@ const ICON: Record<SideNavKey, typeof Warehouse> = {
   "qc-new": FlaskConical,
   "qc-history": ListChecks,
   "qc-standards": ShieldCheck,
+  "qc-reports": FileBarChart,
   profile: User,
 }
 

@@ -271,6 +271,7 @@ export type SideNavKey =
   | "qc-new"
   | "qc-history"
   | "qc-standards"
+  | "qc-reports"
   | "profile"
 
 export interface SideNavItem extends NavDestination {
@@ -303,6 +304,7 @@ const SIDE: Record<SideNavKey, SideNavItem> = {
   // Inspection detail pages (/dashboard/qc/<id>) and the /dashboard/qc overview light this item.
   "qc-history": { key: "qc-history", href: "/dashboard/qc/history", label: "Inspection history", extraPrefixes: ["/dashboard/qc"] },
   "qc-standards": { key: "qc-standards", href: "/dashboard/qc/standards", label: "QC standards" },
+  "qc-reports": { key: "qc-reports", href: "/dashboard/qc/reports", label: "QC reports" },
   profile: { key: "profile", href: "/dashboard/profile", label: "Profile" },
 }
 
@@ -344,6 +346,7 @@ const SIDE_NAV_BY_ROLE: Partial<Record<UserRole, SideNavSection[]>> = {
   qc_manager: [
     section("Overview", ["home"]),
     section("Quality control", ["qc-new", "qc-history", "qc-standards"]),
+    section("Reports", ["qc-reports"]),
     section("Account", ["profile"]),
   ],
 }

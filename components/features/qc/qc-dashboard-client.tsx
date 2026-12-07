@@ -5,6 +5,7 @@ import Link from "next/link"
 import {
   AlertTriangle,
   ChevronRight,
+  FileBarChart,
   FileSpreadsheet,
   FlaskConical,
   Loader2,
@@ -168,8 +169,8 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
         />
       </div>
 
-      {/* The three QC destinations. */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {/* The QC destinations. Reports is here for officers, who have no sidebar. */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Link
           href="/dashboard/qc/new"
           className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.98] group flex flex-col justify-between"
@@ -201,6 +202,17 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
             QC standards
           </p>
           <p className="text-xs text-ink-muted mt-1">The limits each reading is checked against</p>
+        </Link>
+
+        <Link
+          href="/dashboard/qc/reports"
+          className="p-4 rounded-2xl border border-hairline bg-surface-card hover:border-brand transition-[border-color,transform] duration-[var(--dur-press)] active:scale-[0.98] group flex flex-col justify-between"
+        >
+          <p className="flex items-center gap-2 text-base font-bold text-ink-primary">
+            <FileBarChart className="w-4 h-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            QC reports
+          </p>
+          <p className="text-xs text-ink-muted mt-1">Results by period, test type and reading, with Excel download</p>
         </Link>
       </div>
 
