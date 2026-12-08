@@ -2,10 +2,10 @@ import { redirect } from "next/navigation"
 import { requireQcAccess } from "@/lib/auth/guards"
 import { QcHistoryClient } from "@/components/features/qc/qc-history-client"
 
+// Shared history: every QC officer and the QC Manager see the same records (QC spec
+// §3), so the screen takes no role.
 export default async function QcHistoryPage() {
   const auth = await requireQcAccess()
   if (!auth.ok) redirect("/dashboard")
-
-  const isManager = auth.ctx.profile.role === "qc_manager" || auth.ctx.profile.role === "admin"
-  return <QcHistoryClient isManager={isManager} />
+  return <QcHistoryClient />
 }

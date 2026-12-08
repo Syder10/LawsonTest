@@ -3,7 +3,7 @@ import { QC_CATEGORIES, getQcRecordType } from "@/lib/domain/qc"
 
 // ============================================================================
 // QC report — every figure on the QC reports page, its Excel download and its
-// draft print view, computed in ONE place from the persisted records and their
+// official A4 document, computed in ONE place from the persisted records and their
 // evaluated results (QC spec §10: "computed from persisted QC records and evaluated
 // statuses, not hard-coded sample values").
 //

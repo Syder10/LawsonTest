@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
   AlertCircle,
@@ -10,14 +9,11 @@ import {
   Calendar,
   Clock,
   Edit3,
-  FileCheck2,
-  FlaskConical,
   History,
   Loader2,
   Printer,
   ShieldAlert,
   ShieldCheck,
-  User,
 } from "lucide-react"
 import {
   getQcRecordType,
@@ -38,7 +34,6 @@ import {
 import { Button } from "@/components/ui/button"
 
 export function QcDetailClient({ recordId }: { recordId: string }) {
-  const router = useRouter()
   const [record, setRecord] = useState<QcRecordRow | null>(null)
   const [results, setResults] = useState<QcRecordResultRow[]>([])
   const [amendments, setAmendments] = useState<QcRecordAmendmentRow[]>([])

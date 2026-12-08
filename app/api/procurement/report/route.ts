@@ -8,6 +8,16 @@ import { cartonsProducedByDay, cartonsProducedTotals } from "@/lib/domain/produc
 import type { Product } from "@/lib/db/types"
 import { stampBoxesAndPieces, type ProcurementStockSnapshot } from "@/lib/domain/procurement-report"
 import { windowStart } from "@/lib/domain/date-window"
+import {
+  cartonsProduced,
+  givenOutDates,
+  givenOutPcs,
+  ledgerTotals,
+  preformTotals,
+  productionDates,
+  receiptForReport,
+  receivedPcs,
+} from "@/lib/domain/procurement-aggregates"
 
 // ============================================================================
 // Procurement-office analytics — everything the stock office must monitor to
@@ -130,47 +140,25 @@ export async function GET(request: Request) {
   const preRem = Number(preRes.data ?? 0)
 
   // ── PROCUREMENT group (received/issued here) ───────────────────────────────
-  const bitters = pkg.filter((p: any) => p.product === "Bitters")
-  const ginger = pkg.filter((p: any) => p.product === "Ginger")
-  const sumProduced = (rows: any[]) => rows.reduce((s, r) => s + (r.quantity_cartons_produced || 0), 0)
-  // Dates that actually recorded consumption, for the burn-rate span.
-  const producedOn = (rows: any[]) =>
-    rows.filter((r) => (r.quantity_cartons_produced || 0) > 0).map((r) => r.date as string)
-  const receivedPcs = (mt: string) =>
-    receipts.filter((r: any) => r.material_type === mt).reduce((s: number, r: any) =>
-      s + (mt === "tax_stamp" ? r.stamp_total_pcs || 0 : mt.startsWith("carton") ? r.carton_total_pcs || 0 : r.ppe_pcs_in || 0), 0)
-  const givenOutPcs = (mt: string) =>
-    receipts.filter((r: any) => r.material_type === mt).reduce((s: number, r: any) => s + (r.ppe_given_pcs || 0), 0)
-  const givenOutOn = (mt: string) =>
-    receipts.filter((r: any) => r.material_type === mt && (r.ppe_given_pcs || 0) > 0).map((r: any) => r.date as string)
+  // Sums live in lib/domain/procurement-aggregates, typed per row and Number()-coerced
+  // once; they were untyped (`any`) lambdas here, where a mistyped column compiled to 0.
   const stampsUsed =
-    sumProduced(bitters) * stampRateFor("Bitters") + sumProduced(ginger) * stampRateFor("Ginger")
-  const packagingOn = producedOn(pkg)
+    cartonsProduced(pkg, "Bitters") * stampRateFor("Bitters") + cartonsProduced(pkg, "Ginger") * stampRateFor("Ginger")
+  const packagingOn = productionDates(pkg)
 
   const procurement = [
-    build({ key: "tax_stamp", label: "Tax Stamps", unit: "pcs", group: "procurement", remaining: stampRem, used: stampsUsed, received: receivedPcs("tax_stamp"), usedOn: packagingOn }),
-    build({ key: "carton_bitters", label: "Cartons — Bitters", unit: "pcs", group: "procurement", remaining: cartonBitRem, used: sumProduced(bitters), received: receivedPcs("carton_bitters"), usedOn: producedOn(bitters) }),
-    build({ key: "carton_ginger", label: "Cartons — Ginger", unit: "pcs", group: "procurement", remaining: cartonGinRem, used: sumProduced(ginger), received: receivedPcs("carton_ginger"), usedOn: producedOn(ginger) }),
-    build({ key: "seal_tape", label: "Seal Tape", unit: "pcs", group: "procurement", remaining: consRem("seal_tape"), used: givenOutPcs("seal_tape"), received: receivedPcs("seal_tape"), usedOn: givenOutOn("seal_tape") }),
-    build({ key: "hair_net", label: "Hair Nets", unit: "packs", group: "procurement", remaining: consRem("hair_net"), used: givenOutPcs("hair_net"), received: receivedPcs("hair_net"), usedOn: givenOutOn("hair_net") }),
-    build({ key: "nose_mask", label: "Nose Masks", unit: "packs", group: "procurement", remaining: consRem("nose_mask"), used: givenOutPcs("nose_mask"), received: receivedPcs("nose_mask"), usedOn: givenOutOn("nose_mask") }),
-    build({ key: "gloves", label: "Gloves", unit: "packs", group: "procurement", remaining: consRem("gloves"), used: givenOutPcs("gloves"), received: receivedPcs("gloves"), usedOn: givenOutOn("gloves") }),
+    build({ key: "tax_stamp", label: "Tax Stamps", unit: "pcs", group: "procurement", remaining: stampRem, used: stampsUsed, received: receivedPcs(receipts, "tax_stamp"), usedOn: packagingOn }),
+    build({ key: "carton_bitters", label: "Cartons — Bitters", unit: "pcs", group: "procurement", remaining: cartonBitRem, used: cartonsProduced(pkg, "Bitters"), received: receivedPcs(receipts, "carton_bitters"), usedOn: productionDates(pkg, "Bitters") }),
+    build({ key: "carton_ginger", label: "Cartons — Ginger", unit: "pcs", group: "procurement", remaining: cartonGinRem, used: cartonsProduced(pkg, "Ginger"), received: receivedPcs(receipts, "carton_ginger"), usedOn: productionDates(pkg, "Ginger") }),
+    build({ key: "seal_tape", label: "Seal Tape", unit: "pcs", group: "procurement", remaining: consRem("seal_tape"), used: givenOutPcs(receipts, "seal_tape"), received: receivedPcs(receipts, "seal_tape"), usedOn: givenOutDates(receipts, "seal_tape") }),
+    build({ key: "hair_net", label: "Hair Nets", unit: "packs", group: "procurement", remaining: consRem("hair_net"), used: givenOutPcs(receipts, "hair_net"), received: receivedPcs(receipts, "hair_net"), usedOn: givenOutDates(receipts, "hair_net") }),
+    build({ key: "nose_mask", label: "Nose Masks", unit: "packs", group: "procurement", remaining: consRem("nose_mask"), used: givenOutPcs(receipts, "nose_mask"), received: receivedPcs(receipts, "nose_mask"), usedOn: givenOutDates(receipts, "nose_mask") }),
+    build({ key: "gloves", label: "Gloves", unit: "packs", group: "procurement", remaining: consRem("gloves"), used: givenOutPcs(receipts, "gloves"), received: receivedPcs(receipts, "gloves"), usedOn: givenOutDates(receipts, "gloves") }),
   ]
 
   // ── PRODUCTION group (procurement replenishes; usage from stock ledgers) ────
-  const stockAgg = (material: string, product?: Product) => {
-    const rows = stockRows.filter((r: any) => r.material === material && (product ? r.product === product : true))
-    return {
-      received: rows.reduce((s: number, r: any) => s + (r.quantity_received || 0), 0),
-      used: rows.reduce((s: number, r: any) => s + (r.quantity_used || 0), 0),
-      usedOn: rows.filter((r: any) => (r.quantity_used || 0) > 0).map((r: any) => r.date as string),
-    }
-  }
-  const pre = {
-    received: blowing.reduce((s: number, r: any) => s + (r.quantity_received_bags || 0), 0),
-    used: blowing.reduce((s: number, r: any) => s + (r.preforms_used_bags || 0), 0),
-    usedOn: blowing.filter((r: any) => (r.preforms_used_bags || 0) > 0).map((r: any) => r.date as string),
-  }
+  const stockAgg = (material: string, product?: Product) => ledgerTotals(stockRows, material, product)
+  const pre = preformTotals(blowing)
 
   const production = [
     build({ key: "alcohol", label: "Alcohol", unit: "drums", group: "production", remaining: alcRem, ...stockAgg("alcohol") }),
@@ -205,10 +193,6 @@ export async function GET(request: Request) {
     // packaging rows the balance derives from.
     produced: cartonsProducedTotals(pkg),
     producedByDay: cartonsProducedByDay(pkg),
-    receipts: receipts.map((r: any) => ({
-      id: r.id, date: r.date, material_type: r.material_type, received_by: r.received_by,
-      received_pcs: r.material_type === "tax_stamp" ? r.stamp_total_pcs : r.material_type.startsWith("carton") ? r.carton_total_pcs : r.ppe_pcs_in,
-      given_pcs: r.ppe_given_pcs || 0, given_to: r.ppe_given_to || null, remarks: r.remarks || null,
-    })),
+    receipts: receipts.map(receiptForReport),
   })
 }

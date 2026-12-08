@@ -8,7 +8,8 @@ import {
   type QcCategory,
   type QcStatus,
 } from "@/lib/domain/qc"
-import type { QcRecordRow, QcStandardRow } from "@/lib/db/types"
+import type { QcStandardRow } from "@/lib/db/types"
+import { loadQcRecordList } from "@/lib/qc-records-data"
 
 export async function POST(request: NextRequest) {
   const auth = await requireQcAccess()
@@ -200,54 +201,17 @@ export async function GET(request: NextRequest) {
   const search = url.searchParams.get("search")
   const limit = Math.min(Number(url.searchParams.get("limit")) || 50, 200)
 
-  let query = supabase
-    .from("qc_records")
-    .select("*", { count: "exact" })
-    .order("test_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(limit)
-
-  if (from) query = query.gte("test_date", from)
-  if (to) query = query.lte("test_date", to)
-  if (category) query = query.eq("category", category as QcCategory)
-  if (recordType) query = query.eq("record_type", recordType)
-  if (status) query = query.eq("record_status", status as QcStatus)
-  if (search) {
-    query = query.or(
-      `record_reference.ilike.%${search}%,batch_no.ilike.%${search}%,product_name.ilike.%${search}%,supplier.ilike.%${search}%`,
-    )
-  }
-
-  const { data, count, error } = await query
-
-  if (error) {
-    console.error("[qc] select error:", error.message)
+  // The list is capped at `limit` rows; the status counts cover every matching record
+  // (counted by the database — see lib/qc-records-data).
+  const loaded = await loadQcRecordList(supabase, { from, to, category, recordType, status, search }, limit)
+  if ("error" in loaded) {
+    console.error("[qc] select error:", loaded.error)
     return NextResponse.json({ error: "Failed to load QC records" }, { status: 500 })
   }
 
-  const records = (data ?? []) as QcRecordRow[]
-
-  // Status breakdown counts
-  const statusCounts = {
-    total: count ?? 0,
-    in_range: 0,
-    below_range: 0,
-    above_range: 0,
-    out_of_range: 0,
-    standard_not_configured: 0,
-    incomplete: 0,
-  }
-
-  for (const r of records) {
-    const s = r.record_status as keyof typeof statusCounts
-    if (statusCounts[s] !== undefined) {
-      statusCounts[s] += 1
-    }
-  }
-
   return NextResponse.json({
-    records,
-    statusCounts,
-    totalCount: count ?? 0,
+    records: loaded.records,
+    statusCounts: loaded.statusCounts,
+    totalCount: loaded.statusCounts.total,
   })
 }

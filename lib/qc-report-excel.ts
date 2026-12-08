@@ -7,8 +7,8 @@ import { getQcRecordType } from "@/lib/domain/qc"
 // same QcReport object the page renders, so the download cannot disagree with the
 // screen.
 //
-// Not an official QC document: the A4 layout, signatures and document numbering
-// wait on the QC Manager (QC spec §11). The Summary sheet says so.
+// The data behind the official A4 Quality Control Report (/dashboard/qc/reports/
+// print), for working with in Excel. The printed document is the signed one.
 //
 // The officer and standards-change sheets exist only when the report carries those
 // sections — i.e. for the QC Manager. An officer's download never has them, because
@@ -51,7 +51,7 @@ export function buildQcReportWorkbook(report: QcReport, generatedAt: Date = new 
     ...report.byStatus.map((s) => ({ label: `Status: ${QC_STATUS_LABEL[s.status]}`, value: s.count })),
     {},
     { label: "Note", value: "% in range = in range ÷ (in range + out of range). Inspections with no standard set or incomplete data cannot pass or fail, so they are counted separately." },
-    { label: "Status", value: "Draft export — not an official QC document. The official report format is still to be agreed with the QC Manager." },
+    { label: "Checked by", value: "QC Manager" },
   ])
   summary.getColumn("value").alignment = { wrapText: true, vertical: "top" }
 

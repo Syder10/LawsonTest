@@ -6,7 +6,7 @@ import Link from "next/link"
 import { ClipboardList, CheckCircle2, AlertTriangle, Clock, CalendarClock, X } from "lucide-react"
 import { toast } from "sonner"
 import { DEPARTMENTS, RECORD_TYPES } from "@/lib/domain/record-types"
-import { Card, Chip, Choice, Field, PageHeader, Select, TextInput } from "@/components/primitives"
+import { Card, Chip, Choice, Field, PageHeader, TextInput } from "@/components/primitives"
 import { SHIFT_ORDER, shiftTone } from "@/lib/shift-config"
 import {
   ON_TIME_WINDOW_LABEL,

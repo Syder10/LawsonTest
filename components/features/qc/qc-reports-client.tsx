@@ -39,10 +39,9 @@ import { getQcRecordType } from "@/lib/domain/qc"
 // Manager's sections (officers, standard changes) are present only when the API
 // sent them; an officer's response does not contain them at all.
 //
-// Print is a DRAFT: the official A4 format waits on the QC Manager (spec §11), so
-// the printout is this page with the controls hidden and a draft banner on top —
-// deliberately not the house letterhead and sign-off, which would make it look
-// official.
+// Print opens the official A4 Quality Control Report (/dashboard/qc/reports/print)
+// for the same period — the house document format, with letterhead and sign-off
+// (business decision, 2026-12-07). This screen is for reading, not for paper.
 // ============================================================================
 
 const isoUTC = (d: Date) => d.toISOString().slice(0, 10)
@@ -102,9 +101,6 @@ export function QcReportsClient() {
   const [report, setReport] = useState<QcReport | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Set when Print is pressed, not during render: a clock read in render differs
-  // between the server and the browser and broke hydration (caught on screenshot).
-  const [printedAt, setPrintedAt] = useState<string | null>(null)
 
   const query = `from=${from}&to=${to}`
 
@@ -134,18 +130,6 @@ export function QcReportsClient() {
 
   const t = report?.totals
   const periodLabel = report ? `${shortDay(report.period.from)} – ${shortDay(report.period.to)} (${report.period.days} day${report.period.days === 1 ? "" : "s"})` : ""
-
-  const print = () => {
-    // The browser uses the document title as the "Save as PDF" name.
-    const prev = document.title
-    document.title = `QC report (draft) ${from} to ${to}`
-    setPrintedAt(new Date().toLocaleString())
-    // Next frame, so the banner carries the time before the print snapshot.
-    requestAnimationFrame(() => {
-      window.print()
-      document.title = prev
-    })
-  }
 
   const typeColumns: Column<QcTypeRow>[] = [
     { key: "label", header: "Test type", primary: true, cell: (r) => <span className="font-semibold text-ink-primary">{r.label}</span> },
@@ -206,19 +190,9 @@ export function QcReportsClient() {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Print only: says plainly what the paper is not. */}
-      <div className="hidden print:block border-2 border-ink-primary p-3 text-sm">
-        <p className="font-bold">DRAFT — not an official QC document</p>
-        <p>
-          QC report · {periodLabel}{printedAt ? ` · printed ${printedAt}` : ""}. The official QC report format is still to be agreed
-          with the QC Manager.
-        </p>
-      </div>
-
       <PageHeader
         title="QC reports"
         description="Inspection results for a period, worked out from the saved QC records."
-        className="print:hidden"
         actions={
           <>
             <Button asChild variant="outline" size="sm">
@@ -227,9 +201,11 @@ export function QcReportsClient() {
                 Download Excel
               </a>
             </Button>
-            <Button variant="outline" size="sm" onClick={print} disabled={!report || loading}>
-              <Printer className="h-4 w-4" aria-hidden="true" />
-              Print draft
+            <Button asChild size="sm">
+              <Link href={`/dashboard/qc/reports/print?${query}`}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                Print report
+              </Link>
             </Button>
           </>
         }
@@ -441,8 +417,6 @@ export function QcReportsClient() {
         </>
       )}
 
-      {/* A4 for the draft print; app chrome is already hidden in print by the layout. */}
-      <style>{`@media print { @page { size: A4 portrait; margin: 12mm; } }`}</style>
     </div>
   )
 }

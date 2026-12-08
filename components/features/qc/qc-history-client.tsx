@@ -4,11 +4,7 @@ import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import {
   AlertCircle,
-  Calendar,
-  CheckCircle2,
   ChevronRight,
-  Download,
-  Filter,
   FlaskConical,
   Loader2,
   Plus,
@@ -19,16 +15,34 @@ import {
   getQcRecordType,
   QC_CATEGORIES,
   QC_STATUS_CONFIG,
-  type QcCategory,
   type QcStatus,
 } from "@/lib/domain/qc"
 import type { QcRecordRow } from "@/lib/db/types"
-import { Card, Chip, DataTable, EmptyState, PageHeader, StatTile, type Column } from "@/components/primitives"
+import { Card, DataTable, EmptyState, PageHeader, StatTile, TextInput, ToggleChip, type Column } from "@/components/primitives"
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const daysAgo = (n: number) => iso(new Date(Date.now() - n * 86_400_000))
+const monthStart = (offset = 0) => {
+  const d = new Date()
+  return iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1)))
+}
+const monthEnd = (offset = 0) => {
+  const d = new Date()
+  return iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset + 1, 0)))
+}
 
-export function QcHistoryClient({ isManager }: { isManager: boolean }) {
+// Period quick picks. "All dates" sends no bounds at all, so history before the last
+// 30 days is reachable — it was not: the screen kept a from/to in state with no
+// control to change it, and silently showed only the last 30 days (found via an
+// unused-setter lint warning, 2026-12-07).
+const PERIODS = [
+  { key: "30d", label: "Last 30 days", range: () => [daysAgo(30), iso(new Date())] },
+  { key: "month", label: "This month", range: () => [monthStart(), iso(new Date())] },
+  { key: "last-month", label: "Last month", range: () => [monthStart(-1), monthEnd(-1)] },
+  { key: "all", label: "All dates", range: () => ["", ""] },
+] as const
+
+export function QcHistoryClient() {
   const [from, setFrom] = useState(daysAgo(30))
   const [to, setTo] = useState(iso(new Date()))
   const [category, setCategory] = useState<string>("")
@@ -207,15 +221,59 @@ export function QcHistoryClient({ isManager }: { isManager: boolean }) {
           accent="critical"
         />
         <StatTile
-          label="Recent records"
+          // The list shows the newest records only; say so, so it is never read as a
+          // total beside the period totals.
+          label="Listed below"
           value={records.length}
-          unit="rows"
+          unit={`of ${statusCounts.total}`}
+          sub={records.length < statusCounts.total ? "Newest first — narrow the filters to see others" : "All matching records"}
           accent="neutral"
         />
       </div>
 
       {/* Filter and Search Bar */}
       <div className="bg-surface-card rounded-2xl border border-hairline p-4 space-y-3">
+        {/* Period */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Period">
+            {PERIODS.map((p) => {
+              const [f, t] = p.range()
+              return (
+                <ToggleChip
+                  key={p.key}
+                  pressed={f === from && t === to}
+                  onClick={() => {
+                    setFrom(f)
+                    setTo(t)
+                  }}
+                >
+                  {p.label}
+                </ToggleChip>
+              )
+            })}
+          </div>
+          <div className="flex items-center gap-2">
+            <TextInput
+              type="date"
+              aria-label="From"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => setFrom(e.target.value)}
+              className="w-auto"
+            />
+            <span className="text-ink-muted" aria-hidden="true">–</span>
+            <TextInput
+              type="date"
+              aria-label="To"
+              value={to}
+              min={from || undefined}
+              max={iso(new Date())}
+              onChange={(e) => setTo(e.target.value)}
+              className="w-auto"
+            />
+          </div>
+        </div>
+
         <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="relative flex-1">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />

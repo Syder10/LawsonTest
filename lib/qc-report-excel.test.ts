@@ -37,10 +37,11 @@ describe("QC report workbook", () => {
     expect(value("% in range (of inspections that could be judged)")).toBe(50)
   })
 
-  it("says it is a draft, not an official QC document", () => {
+  it("no longer calls itself a draft — the official format is the house document (2026-12-07)", () => {
     const report = buildQcReport({ ...period, records: [], results: [] })
     const text: string[] = []
     buildQcReportWorkbook(report).getWorksheet("Summary")!.eachRow((row) => text.push(String(row.getCell(2).value)))
-    expect(text.join(" ")).toMatch(/not an official QC document/)
+    expect(text.join(" ")).not.toMatch(/draft|not an official/i)
+    expect(text.join(" ")).toMatch(/QC Manager/)
   })
 })

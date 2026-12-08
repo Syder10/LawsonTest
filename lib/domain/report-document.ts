@@ -69,11 +69,12 @@ export const todayISO = () => new Date().toISOString().slice(0, 10)
 // the manager who owns that department's report. Titles, not names: who holds the
 // post can change, and the paper is signed by hand.
 
-export type ReportOwner = "production" | "procurement"
+export type ReportOwner = "production" | "procurement" | "qc"
 
 export const CHECKED_BY_TITLE: Record<ReportOwner, string> = {
   production: "Production Manager",
   procurement: "Procurement Manager",
+  qc: "QC Manager",
 }
 
 /**

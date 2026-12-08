@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import {
+  AlertCircle,
   AlertTriangle,
   ChevronRight,
   FileBarChart,
@@ -129,7 +130,8 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
             <button
               onClick={load}
               disabled={loading}
-              className="h-9 px-3 flex items-center gap-1.5 rounded-lg border border-hairline bg-surface-card text-xs font-bold text-ink-secondary hover:border-brand transition-colors"
+              aria-label="Refresh"
+              className="min-h-11 sm:min-h-9 px-3 flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-card text-xs font-bold text-ink-secondary hover:border-brand transition-colors"
             >
               {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
             </button>
@@ -137,7 +139,26 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
         }
       />
 
+      {/* A failed load used to set the error state and show nothing about it: the tiles read 0
+          and the out-of-range list was empty — the screen said "all clear" when it meant
+          "couldn't check". Now the failure is stated and the figures are withheld. */}
+      {error && (
+        <Card>
+          <EmptyState
+            icon={<AlertCircle className="w-6 h-6 text-critical" aria-hidden="true" />}
+            title="QC results didn’t load"
+            description="The figures could not be fetched, so none are shown. Check the connection and try again."
+            action={
+              <button onClick={load} className="min-h-11 px-4 rounded-xl bg-brand-solid text-brand-ink text-sm font-semibold">
+                Try again
+              </button>
+            }
+          />
+        </Card>
+      )}
+
       {/* KPI Tiles */}
+      {!error && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatTile
           label="Records"
@@ -168,6 +189,8 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
           accent="neutral"
         />
       </div>
+
+      )}
 
       {/* The QC destinations. Reports is here for officers, who have no sidebar. */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -216,6 +239,8 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
         </Link>
       </div>
 
+      {!error && (
+      <>
       {/* Exception Attention Queue */}
       {exceptions.length > 0 && (
         <Card padded className="space-y-4 border-critical/30 bg-critical-subtle/10">
@@ -265,6 +290,8 @@ export function QcDashboardClient({ isManager }: { isManager: boolean }) {
           }
         />
       </Card>
+      </>
+      )}
     </div>
   )
 }

@@ -204,7 +204,7 @@ describe("sign-off", () => {
   })
 
   it("is checked by the manager who owns the report", () => {
-    expect(CHECKED_BY_TITLE).toEqual({ production: "Production Manager", procurement: "Procurement Manager" })
+    expect(CHECKED_BY_TITLE).toEqual({ production: "Production Manager", procurement: "Procurement Manager", qc: "QC Manager" })
   })
 })
 
